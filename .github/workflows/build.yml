@@ -22,14 +22,15 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-${{ github.sha }}
+          restore-keys: gradle-
       - name: Build and test
         id: build
         run: |
           set -o pipefail
           mkdir -p out
           chmod +x gradlew
-          ./gradlew :app:assembleRelease :app:testReleaseUnitTest --console=plain 2>&1 | tee out/build.log
+          ./gradlew :app:assembleRelease :app:testReleaseUnitTest --continue --console=plain 2>&1 | tee out/build.log
       - name: Collect
         if: always()
         run: |
@@ -38,6 +39,11 @@ jobs:
           cp -r app/build/test-results out/ 2>/dev/null || true
           cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" out/ 2>/dev/null || true
           ls -la out
+      - name: Publish APK
+        if: always()
+        run: bash ci/publish.sh
+        env:
+          TOKEN: ${{ github.token }}
       - name: Enable KVM
         if: steps.build.outcome == 'success'
         run: |
@@ -51,11 +57,6 @@ jobs:
         run: bash ci/shots.sh 2>&1 | tee out/shots.log
       - name: Publish results
         if: always()
-        run: |
-          cd out
-          git init -q -b copycopy-build
-          git config user.name ci
-          git config user.email ci@localhost
-          git add -A
-          git commit -q -m "build ${GITHUB_SHA}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" copycopy-build
+        run: bash ci/publish.sh
+        env:
+          TOKEN: ${{ github.token }}

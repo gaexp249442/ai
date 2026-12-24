@@ -21,7 +21,7 @@ class CopyMangaParserTest {
               "results": {
                 "chapter": {
                   "uuid": "chap-1",
-                  "name": "第1話 開始",
+                  "name": "第1话 开始",
                   "prev": null,
                   "next": "chap-2",
                   "is_long": false,
@@ -37,9 +37,9 @@ class CopyMangaParserTest {
         """.trimIndent()
 
         val results = CopyMangaParser.unwrapResults(payload)
-        val chapter = CopyMangaParser.parseMangaChapterDetail(results, t2s = com.purecopy.reader.core.text.ConversionMode.SIMPLIFIED)
+        val chapter = CopyMangaParser.parseMangaChapterDetail(results, t2s = com.purecopy.reader.core.text.ConversionMode.TAIWAN)
 
-        assertEquals("第1话 开始", chapter.chapterName)
+        assertEquals("第1話 開始", chapter.chapterName)
         assertEquals("chap-2", chapter.nextChapterId)
         assertEquals(3, chapter.pages.size)
         assertEquals("https://cdn.example.com/p0.webp", chapter.pages[0].imageUrl)
@@ -71,7 +71,7 @@ class CopyMangaParserTest {
         """.trimIndent()
 
         val results = CopyMangaParser.unwrapResults(payload)
-        val rawVol = CopyMangaParser.parseNovelVolumeDetail(results, t2s = com.purecopy.reader.core.text.ConversionMode.SIMPLIFIED)
+        val rawVol = CopyMangaParser.parseNovelVolumeDetail(results, t2s = com.purecopy.reader.core.text.ConversionMode.TAIWAN)
         assertFalse(rawVol.isLocked)
         assertEquals("gbk", rawVol.txtEncoding)
         assertEquals(2, rawVol.entries.size)

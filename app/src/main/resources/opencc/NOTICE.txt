@@ -1,1 +1,1 @@
-Dictionary data from BYVoid/OpenCC ver.1.1.9 https://github.com/BYVoid/OpenCC (Apache-2.0). Unmodified text dictionaries, custom matching engine.
+Dictionary data from BYVoid/OpenCC ver.1.1.9 https://github.com/BYVoid/OpenCC (Apache-2.0). Custom matching engine. ST*, TWPhrasesIT, TWPhrasesName, TWPhrasesOther and TWVariants are unmodified. Files named *Novel.txt and *Only.txt are curated subsets derived from them.

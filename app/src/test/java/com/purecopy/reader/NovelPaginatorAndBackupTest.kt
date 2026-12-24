@@ -11,6 +11,23 @@ import org.junit.Test
 class NovelPaginatorAndBackupTest {
 
     @Test
+    fun pageStartingWithHeadingKeepsItsPosition() {
+        val blocks = mutableListOf<NovelBlock>()
+        var offset = 0
+        repeat(6) { section ->
+            blocks.add(NovelBlock.Heading("第${section + 1}章", section))
+            repeat(12) {
+                val text = "字".repeat(90)
+                blocks.add(NovelBlock.Paragraph(text, offset))
+                offset += text.length + 1
+            }
+        }
+        val pages = NovelPaginator.paginate(blocks, 360f, 640f, 18f, 1.65f, 10f, 20f)
+        assertTrue(pages.zipWithNext().all { (a, b) -> a.startCharOffset <= b.startCharOffset })
+        assertEquals(1, pages.count { it.startCharOffset == 0 })
+    }
+
+    @Test
     fun paginatorSplitsLongTextAndIsolatesIllustrations() {
         val longPara = "这是一段很长的轻小说测试正文内容，用于验证分页引擎在不同屏幕与字号设置下正确切分段落。".repeat(25)
         val blocks = listOf(

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -6,6 +8,11 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
 }
+
+// 自己的簽章檔放在專案根目錄（keystore.properties 與 .jks），不進版本控制。
+// 有這個檔案時，編出來的 APK 才能直接覆蓋安裝舊版。
+val signingFile = rootProject.file("keystore.properties")
+val signingProps = Properties().apply { if (signingFile.exists()) signingFile.inputStream().use { load(it) } }
 
 android {
     namespace = "com.purecopy.reader"
@@ -25,8 +32,20 @@ android {
         }
     }
 
+    signingConfigs {
+        if (signingFile.exists()) {
+            create("own") {
+                storeFile = rootProject.file(signingProps.getProperty("storeFile"))
+                storePassword = signingProps.getProperty("storePassword")
+                keyAlias = signingProps.getProperty("keyAlias")
+                keyPassword = signingProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("own")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
