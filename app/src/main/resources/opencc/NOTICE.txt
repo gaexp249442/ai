@@ -1,0 +1,1 @@
+Dictionary data from BYVoid/OpenCC ver.1.1.9 https://github.com/BYVoid/OpenCC (Apache-2.0). Unmodified text dictionaries, custom matching engine.

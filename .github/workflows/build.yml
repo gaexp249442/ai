@@ -1,0 +1,61 @@
+name: build-apk
+on:
+  push:
+    branches: [copycopy-tw]
+permissions:
+  contents: write
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+      - name: Build and test
+        id: build
+        run: |
+          set -o pipefail
+          mkdir -p out
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease :app:testReleaseUnitTest --console=plain 2>&1 | tee out/build.log
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/release/*.apk out/ 2>/dev/null || true
+          cp -r app/build/test-results out/ 2>/dev/null || true
+          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" out/ 2>/dev/null || true
+          ls -la out
+      - name: Enable KVM
+        if: steps.build.outcome == 'success'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Screenshots on emulator
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 20
+        run: bash ci/shots.sh 2>&1 | tee out/shots.log
+      - name: Publish results
+        if: always()
+        run: |
+          cd out
+          git init -q -b copycopy-build
+          git config user.name ci
+          git config user.email ci@localhost
+          git add -A
+          git commit -q -m "build ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" copycopy-build

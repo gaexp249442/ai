@@ -1,0 +1,5 @@
+sh('monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1'); time.sleep(12)
+shot('home'); swipe(); shot('home2')
+tap('分類'); time.sleep(6); shot('category')
+tap('排行'); time.sleep(6); shot('rank')
+tapxy(200,900); time.sleep(6); shot('detail')
