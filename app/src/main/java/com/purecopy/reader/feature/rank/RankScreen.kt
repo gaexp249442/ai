@@ -1,21 +1,25 @@
 package com.purecopy.reader.feature.rank
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -27,15 +31,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.purecopy.reader.core.ui.components.ContentTypeSegmentedBar
+import com.purecopy.reader.core.ui.components.CoverGrid
+import com.purecopy.reader.core.ui.components.CoverImage
 import com.purecopy.reader.core.ui.components.EmptyStateView
 import com.purecopy.reader.core.ui.components.ErrorRetryView
 import com.purecopy.reader.core.ui.components.LoadingBox
-import com.purecopy.reader.core.ui.components.WorkGridCard
+import com.purecopy.reader.core.ui.components.LoadingMoreRow
 import com.purecopy.reader.domain.model.AudienceType
 import com.purecopy.reader.domain.model.ContentType
 import com.purecopy.reader.domain.model.RankDateType
@@ -127,7 +136,7 @@ class RankViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         isLoadingMore = false,
-                        error = err.localizedMessage ?: "排行榜加载失败",
+                        error = err.localizedMessage ?: "排行載入失敗",
                     )
                 }
             }
@@ -142,12 +151,12 @@ fun RankScreen(
     viewModel: RankViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
-    val gridState = rememberLazyGridState()
+    val listState = rememberLazyListState()
 
     val shouldLoadMore by remember {
         derivedStateOf {
-            val lastVisible = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            val total = gridState.layoutInfo.totalItemsCount
+            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val total = listState.layoutInfo.totalItemsCount
             total > 0 && lastVisible >= total - 6
         }
     }
@@ -200,37 +209,83 @@ fun RankScreen(
                 state.error != null && state.items.isEmpty() -> {
                     ErrorRetryView(message = state.error!!, onRetry = viewModel::retry)
                 }
-                state.items.isEmpty() -> EmptyStateView("暂无榜单数据")
+                state.items.isEmpty() -> EmptyStateView("這個榜還沒有資料", "換一個榜看看")
                 else -> {
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 94.dp),
-                        state = gridState,
-                        contentPadding = PaddingValues(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    LazyColumn(
+                        state = listState,
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         itemsIndexed(state.items, key = { _, w -> "${w.contentType}_${w.pathWord}" }) { idx, work ->
-                            WorkGridCard(
+                            RankRow(
+                                rank = idx + 1,
                                 work = work,
-                                badgeText = "#${idx + 1}",
                                 onClick = { onOpenDetail(work.contentType, work.pathWord) },
                             )
                         }
                         if (state.isLoadingMore) {
-                            item(span = { GridItemSpan(maxLineSpan) }) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                ) {
-                                    CircularProgressIndicator()
-                                }
-                            }
+                            item { LoadingMoreRow() }
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RankRow(rank: Int, work: WorkSummary, onClick: () -> Unit) {
+    val top = rank <= 3
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(end = 16.dp, top = 6.dp, bottom = 6.dp),
+    ) {
+        Text(
+            text = "$rank",
+            style = if (top) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
+            color = if (top) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.width(56.dp),
+        )
+        CoverImage(
+            url = work.cover,
+            title = work.title,
+            modifier = Modifier
+                .width(if (top) 72.dp else 56.dp)
+                .aspectRatio(CoverGrid.Ratio)
+                .clip(RoundedCornerShape(8.dp)),
+        )
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = work.title,
+                style = if (top) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (work.authors.isNotEmpty()) {
+                Text(
+                    text = work.authors.joinToString("、"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val latest = work.lastChapterName ?: work.statusDisplay
+            if (latest.isNotBlank()) {
+                Text(
+                    text = latest,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

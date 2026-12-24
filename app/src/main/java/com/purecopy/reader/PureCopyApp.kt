@@ -12,8 +12,10 @@ import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import com.purecopy.reader.core.network.NetworkClientManager
+import com.purecopy.reader.core.text.Traditional
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
+import kotlin.concurrent.thread
 
 @HiltAndroidApp
 class PureCopyApp : Application(), Configuration.Provider, SingletonImageLoader.Factory {
@@ -23,6 +25,11 @@ class PureCopyApp : Application(), Configuration.Provider, SingletonImageLoader.
 
     @Inject
     lateinit var networkClientManager: NetworkClientManager
+
+    override fun onCreate() {
+        super.onCreate()
+        thread(name = "opencc-preload", isDaemon = true) { Traditional.preload() }
+    }
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()

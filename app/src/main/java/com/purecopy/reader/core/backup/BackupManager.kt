@@ -27,15 +27,13 @@ import javax.inject.Singleton
 
 @Serializable
 data class BackupPreferencesSnapshot(
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColor: Boolean = true,
-    val convertTraditionalToSimplified: Boolean = true,
-    val novelConvertT2S: Boolean = true,
+    val themeMode: ThemeMode = ThemeMode.DARK,
+    val dynamicColor: Boolean = false,
     val titleMode: String? = null,
     val bodyMode: String? = null,
     val mangaReadMode: MangaReadMode = MangaReadMode.WEBTOON,
     val novelPageMode: NovelPageMode = NovelPageMode.SLIDE,
-    val novelTheme: NovelThemePreset = NovelThemePreset.PARCHMENT,
+    val novelTheme: NovelThemePreset = NovelThemePreset.DUSK,
     val novelFontSizeSp: Float = 18f,
     val novelLineHeightMultiplier: Float = 1.65f,
 )
@@ -77,9 +75,7 @@ class BackupManager @Inject constructor(
             preferences = BackupPreferencesSnapshot(
                 themeMode = settings.themeMode,
                 dynamicColor = settings.dynamicColor,
-                convertTraditionalToSimplified = settings.titleMode == ConversionMode.SIMPLIFIED,
                 titleMode = settings.titleMode.name,
-                novelConvertT2S = settings.bodyMode == ConversionMode.SIMPLIFIED,
                 bodyMode = settings.bodyMode.name,
                 mangaReadMode = settings.mangaReadMode,
                 novelPageMode = settings.novelPageMode,
@@ -103,8 +99,8 @@ class BackupManager @Inject constructor(
         prefs.restoreReaderAndAppearance(
             themeMode = p.themeMode,
             dynamicColor = p.dynamicColor,
-            t2sGlobal = ConversionMode.read(p.titleMode, p.convertTraditionalToSimplified),
-            t2sNovel = ConversionMode.read(p.bodyMode, p.novelConvertT2S),
+            t2sGlobal = ConversionMode.read(p.titleMode),
+            t2sNovel = ConversionMode.read(p.bodyMode),
             mangaReadMode = p.mangaReadMode,
             novelPageMode = p.novelPageMode,
             novelTheme = p.novelTheme,
@@ -139,7 +135,7 @@ class BackupManager @Inject constructor(
 
         client.newCall(putReq).execute().use { resp ->
             if (!resp.isSuccessful) {
-                throw IOException("WebDAV 上传失败 (HTTP ${resp.code} ${resp.message})")
+                throw IOException("WebDAV 上傳失敗 (HTTP ${resp.code} ${resp.message})")
             }
         }
         fileUrl
@@ -158,11 +154,11 @@ class BackupManager @Inject constructor(
 
         val raw = client.newCall(getReq).execute().use { resp ->
             if (!resp.isSuccessful) {
-                throw IOException("WebDAV 下载备份失败 (HTTP ${resp.code})")
+                throw IOException("WebDAV 下載備份失敗 (HTTP ${resp.code})")
             }
             resp.body?.string().orEmpty()
         }
-        if (raw.isBlank()) throw IOException("WebDAV 备份文件为空")
+        if (raw.isBlank()) throw IOException("WebDAV 上的備份檔是空的")
         importJson(raw)
     }
 
@@ -180,7 +176,7 @@ class BackupManager @Inject constructor(
             if (resp.code in 200..299 || resp.code == 207) {
                 resp.code
             } else {
-                throw IOException("WebDAV 连通校验失败 (HTTP ${resp.code}, target=$dirUrl)")
+                throw IOException("WebDAV 連線測試失敗 (HTTP ${resp.code}, target=$dirUrl)")
             }
         }
     }
@@ -193,7 +189,7 @@ class BackupManager @Inject constructor(
     ): Triple<String, String, String> {
         val cleanBase = baseUrl.trim().trimEnd('/')
         if (!cleanBase.startsWith("http://") && !cleanBase.startsWith("https://")) {
-            throw IllegalArgumentException("请输入合法的 WebDAV 服务器地址（以 http:// 或 https:// 开头）")
+            throw IllegalArgumentException("WebDAV 伺服器網址格式不對，開頭要是 http:// 或 https://")
         }
         val cleanDir = remoteDir.trim().trim('/')
         val dirUrl = if (cleanDir.isEmpty()) "$cleanBase/" else "$cleanBase/$cleanDir/"

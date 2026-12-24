@@ -56,6 +56,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -63,8 +64,9 @@ import coil3.compose.AsyncImage
 import com.purecopy.reader.core.ui.components.ContentTypeSegmentedBar
 import com.purecopy.reader.core.ui.components.EmptyStateView
 import com.purecopy.reader.core.ui.components.ErrorRetryView
-import com.purecopy.reader.core.ui.components.LoadingBox
+import com.purecopy.reader.core.ui.components.LoadingCovers
 import com.purecopy.reader.core.ui.components.WorkGridCard
+import com.purecopy.reader.core.ui.theme.Dusk
 import com.purecopy.reader.domain.model.ContentType
 import com.purecopy.reader.domain.model.HomeFeed
 import com.purecopy.reader.domain.model.WorkSummary
@@ -149,7 +151,7 @@ class HomeViewModel @Inject constructor(
                             it.copy(
                                 isLoading = false,
                                 isRefreshing = false,
-                                error = err.localizedMessage ?: "无法连接拷贝漫画接口，请在「我的 -> 网络工具箱」切换节点或代理",
+                                error = err.localizedMessage ?: "連不上拷貝漫畫，請到「我的」>「網路工具箱」換節點或代理",
                             )
                         }
                     }
@@ -179,7 +181,7 @@ fun HomeScreen(
                 },
                 actions = {
                     IconButton(onClick = { onOpenSearch(state.contentType) }) {
-                        Icon(Icons.Rounded.Search, contentDescription = "搜索")
+                        Icon(Icons.Rounded.Search, contentDescription = "搜尋")
                     }
                 },
             )
@@ -193,18 +195,18 @@ fun HomeScreen(
                 .padding(innerPadding),
         ) {
             when {
-                state.isLoading -> LoadingBox()
+                state.isLoading -> LoadingCovers()
                 state.error != null && state.feed.sections.isEmpty() -> {
                     ErrorRetryView(message = state.error!!, onRetry = viewModel::refresh)
                 }
                 state.feed.sections.isEmpty() && state.feed.banners.isEmpty() -> {
-                    EmptyStateView("暂无首页内容", "下拉刷新或在网络工具箱切换域名")
+                    EmptyStateView("首頁沒有內容", "往下拉重新整理，或到「我的」>「網路工具箱」換節點")
                 }
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
                     ) {
                         if (state.feed.banners.isNotEmpty()) {
                             item(key = "banners_${state.contentType}") {
@@ -232,8 +234,7 @@ fun HomeScreen(
                                 ) {
                                     Text(
                                         text = section.title,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
                                         modifier = Modifier.weight(1f),
                                     )
                                     if (section.key.isNotBlank()) {
@@ -241,7 +242,7 @@ fun HomeScreen(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(8.dp))
                                                 .clickable { onOpenSectionMore(section.key, section.title) }
-                                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                                                .padding(horizontal = 8.dp, vertical = 10.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             Text(
@@ -252,7 +253,7 @@ fun HomeScreen(
                                             )
                                             Icon(
                                                 imageVector = Icons.Rounded.ChevronRight,
-                                                contentDescription = "查看更多",
+                                                contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(18.dp),
                                             )
@@ -260,11 +261,11 @@ fun HomeScreen(
                                     }
                                     IconButton(
                                         onClick = { viewModel.toggleSectionCollapsed(sectionId) },
-                                        modifier = Modifier.size(36.dp),
+                                        modifier = Modifier.size(44.dp),
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.KeyboardArrowUp,
-                                            contentDescription = if (isCollapsed) "展开" else "收起",
+                                            contentDescription = if (isCollapsed) "展開${section.title}" else "收起${section.title}",
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.rotate(chevronRotation),
                                         )
@@ -278,13 +279,13 @@ fun HomeScreen(
                                 ) {
                                     LazyRow(
                                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     ) {
                                         items(section.items, key = { "${sectionId}_${it.pathWord}" }) { work ->
                                             WorkGridCard(
                                                 work = work,
                                                 onClick = { onOpenDetail(work.contentType, work.pathWord) },
-                                                modifier = Modifier.width(96.dp),
+                                                modifier = Modifier.width(112.dp),
                                             )
                                         }
                                     }
@@ -307,9 +308,10 @@ private fun HeroBannerCarousel(
     LaunchedEffect(banners.size) {
         if (banners.size <= 1) return@LaunchedEffect
         while (true) {
-            kotlinx.coroutines.delay(4500L)
+            kotlinx.coroutines.delay(6000L)
             val next = (pagerState.currentPage + 1) % banners.size
-            pagerState.animateScrollToPage(next)
+            // 手指正按著輪播時不要搶著翻頁
+            if (!pagerState.isScrollInProgress) pagerState.animateScrollToPage(next)
         }
     }
 
@@ -330,8 +332,8 @@ private fun HeroBannerCarousel(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1.62f)
-                    .clip(RoundedCornerShape(18.dp))
+                    .aspectRatio(1.78f)
+                    .clip(MaterialTheme.shapes.large)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .clickable { onClick(item) },
             ) {
@@ -352,19 +354,18 @@ private fun HeroBannerCarousel(
                             Brush.verticalGradient(
                                 colorStops = arrayOf(
                                     0.0f to Color.Transparent,
-                                    0.38f to Color.Black.copy(alpha = 0.42f),
-                                    1.0f to Color.Black.copy(alpha = 0.84f),
+                                    0.45f to Dusk.Ink.copy(alpha = 0.55f),
+                                    1.0f to Dusk.Ink.copy(alpha = 0.94f),
                                 ),
                             )
                         )
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 40.dp, bottom = 14.dp),
                 ) {
                     Column {
                         Text(
                             text = item.title,
                             style = MaterialTheme.typography.titleLarge,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
+                            color = Dusk.Paper,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -372,8 +373,8 @@ private fun HeroBannerCarousel(
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 text = subtitle,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color.White.copy(alpha = 0.86f),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Dusk.Paper.copy(alpha = 0.82f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -417,9 +418,9 @@ private fun HeroBannerCarousel(
 private fun rememberBannerSubtitle(item: WorkSummary): String {
     if (item.brief.isNotBlank()) return item.brief
     val parts = buildList {
-        if (item.authors.isNotEmpty()) add(item.authors.joinToString(" / "))
+        if (item.authors.isNotEmpty()) add(item.authors.joinToString("、"))
         item.lastChapterName?.takeIf { it.isNotBlank() }?.let { add("更新至 $it") }
         if (item.statusDisplay.isNotBlank()) add(item.statusDisplay)
     }
-    return parts.joinToString(" · ")
+    return parts.joinToString("　")
 }

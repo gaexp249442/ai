@@ -1,6 +1,8 @@
 package com.purecopy.reader.feature.detail
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +25,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -31,20 +34,19 @@ import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -58,15 +60,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import coil3.compose.AsyncImage
 import com.purecopy.reader.core.database.DownloadTaskEntity
+import com.purecopy.reader.core.ui.components.CoverGrid
+import com.purecopy.reader.core.ui.components.CoverImage
 import com.purecopy.reader.core.ui.components.ErrorRetryView
 import com.purecopy.reader.core.ui.components.LoadingBox
 import com.purecopy.reader.data.repository.LibraryRepository
@@ -156,7 +159,7 @@ class DetailViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            error = err.localizedMessage ?: "加载作品详情失败",
+                            error = err.localizedMessage ?: "作品資料載入失敗",
                         )
                     }
                 }
@@ -181,7 +184,7 @@ class DetailViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoadingChapters = false,
-                            message = err.localizedMessage ?: "加载目录失败",
+                            message = err.localizedMessage ?: "目錄載入失敗",
                         )
                     }
                 }
@@ -197,7 +200,7 @@ class DetailViewModel @Inject constructor(
         viewModelScope.launch {
             val added = libraryRepository.toggleBookshelf(detail)
             _uiState.update {
-                it.copy(message = if (added) "已加入本地书架" else "已从书架移除")
+                it.copy(message = if (added) "已加入書架" else "已從書架移除")
             }
         }
     }
@@ -241,7 +244,7 @@ class DetailViewModel @Inject constructor(
                 it.copy(
                     downloadMode = false,
                     selectedForDownload = emptySet(),
-                    message = "已添加 ${targets.size} 个章节到离线下载队列",
+                    message = "已將 ${targets.size} 個章節排入下載",
                 )
             }
         }
@@ -291,7 +294,7 @@ fun DetailScreen(
                 },
                 title = {
                     Text(
-                        text = if (state.downloadMode) "已选 ${state.selectedForDownload.size} 话" else state.detail?.title.orEmpty(),
+                        text = if (state.downloadMode) "已選 ${state.selectedForDownload.size} 個" else state.detail?.title.orEmpty(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -306,7 +309,7 @@ fun DetailScreen(
                         }
                     } else if (state.detail != null) {
                         IconButton(onClick = viewModel::toggleDownloadMode) {
-                            Icon(Icons.Rounded.Download, contentDescription = "批量离线下载")
+                            Icon(Icons.Rounded.Download, contentDescription = "選擇章節下載")
                         }
                     }
                 },
@@ -325,7 +328,7 @@ fun DetailScreen(
                     ) {
                         Icon(Icons.Rounded.Download, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("下載所選 ${state.selectedForDownload.size} 个章节")
+                        Text("下載 ${state.selectedForDownload.size} 個章節")
                     }
                 }
             }
@@ -354,74 +357,61 @@ fun DetailScreen(
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Column {
                             Row(modifier = Modifier.fillMaxWidth()) {
-                                AsyncImage(
-                                    model = detail.cover,
-                                    contentDescription = detail.title,
-                                    contentScale = ContentScale.Crop,
+                                CoverImage(
+                                    url = detail.cover,
+                                    title = detail.title,
                                     modifier = Modifier
-                                        .width(116.dp)
-                                        .aspectRatio(0.72f)
+                                        .width(132.dp)
+                                        .aspectRatio(CoverGrid.Ratio)
                                         .clip(RoundedCornerShape(12.dp)),
                                 )
-                                Spacer(Modifier.width(14.dp))
+                                Spacer(Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = detail.title,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 3,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        maxLines = 4,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     if (detail.authors.isNotEmpty()) {
-                                        Spacer(Modifier.height(6.dp))
+                                        Spacer(Modifier.height(8.dp))
                                         Text(
-                                            text = "作者：${detail.authors.joinToString(" / ") { it.name }}",
-                                            style = MaterialTheme.typography.bodySmall,
+                                            text = detail.authors.joinToString("、") { it.name },
+                                            style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                     val meta = listOf(detail.statusDisplay, detail.regionDisplay)
                                         .filter { it.isNotBlank() }
-                                        .joinToString(" · ")
+                                        .joinToString("　")
                                     if (meta.isNotBlank()) {
-                                        Spacer(Modifier.height(4.dp))
+                                        Spacer(Modifier.height(8.dp))
                                         Text(
                                             text = meta,
-                                            style = MaterialTheme.typography.bodySmall,
+                                            style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.primary,
                                         )
                                     }
                                     if (detail.updatedAt.isNotBlank()) {
-                                        Spacer(Modifier.height(4.dp))
+                                        Spacer(Modifier.height(2.dp))
                                         Text(
-                                            text = "更新：${detail.updatedAt.take(10)}",
-                                            style = MaterialTheme.typography.labelSmall,
+                                            text = "${detail.updatedAt.take(10)} 更新",
+                                            style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
                                 }
                             }
 
-                            Spacer(Modifier.height(14.dp))
+                            Spacer(Modifier.height(18.dp))
 
+                            val resumeId = state.lastReadChapterId ?: state.chapters.firstOrNull()?.id
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                FilledTonalButton(
-                                    onClick = viewModel::toggleCollect,
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Icon(
-                                        imageVector = if (state.isCollected) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(if (state.isCollected) "已在书架" else "加入书架")
-                                }
-
-                                val resumeId = state.lastReadChapterId ?: state.chapters.firstOrNull()?.id
                                 Button(
                                     onClick = {
                                         if (resumeId != null) {
@@ -429,38 +419,77 @@ fun DetailScreen(
                                         }
                                     },
                                     enabled = resumeId != null,
-                                    modifier = Modifier.weight(1.3f),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp),
                                 ) {
-                                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(4.dp))
                                     Text(
-                                        text = if (state.lastReadChapterName != null) "续读 ${state.lastReadChapterName}" else "开始阅读",
+                                        text = if (state.lastReadChapterName != null) "接著讀 ${state.lastReadChapterName}" else "開始閱讀",
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
+                                FilledTonalButton(
+                                    onClick = viewModel::toggleCollect,
+                                    modifier = Modifier.height(48.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = if (state.isCollected) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(if (state.isCollected) "已在書架" else "加入書架")
+                                }
                             }
 
                             if (detail.brief.isNotBlank()) {
-                                Spacer(Modifier.height(12.dp))
-                                Text(
-                                    text = detail.brief,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = if (briefExpanded) Int.MAX_VALUE else 3,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.clickable { briefExpanded = !briefExpanded },
-                                )
+                                var overflowing by remember(detail.brief) { mutableStateOf(false) }
+                                Spacer(Modifier.height(16.dp))
+                                Column(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable(
+                                            enabled = overflowing || briefExpanded,
+                                            onClickLabel = if (briefExpanded) "收起簡介" else "看完整簡介",
+                                        ) { briefExpanded = !briefExpanded }
+                                        .animateContentSize(),
+                                ) {
+                                    Text(
+                                        text = detail.brief,
+                                        style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = if (briefExpanded) Int.MAX_VALUE else 3,
+                                        overflow = TextOverflow.Ellipsis,
+                                        onTextLayout = { if (!briefExpanded) overflowing = it.hasVisualOverflow },
+                                    )
+                                    if (overflowing || briefExpanded) {
+                                        Text(
+                                            text = if (briefExpanded) "收起" else "展開",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.padding(vertical = 6.dp),
+                                        )
+                                    }
+                                }
                             }
 
                             if (detail.themes.isNotEmpty()) {
                                 Spacer(Modifier.height(10.dp))
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
                                     detail.themes.take(10).forEach { tag ->
-                                        AssistChip(onClick = {}, label = { Text(tag.name) })
+                                        Text(
+                                            text = tag.name,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                                .padding(horizontal = 12.dp, vertical = 5.dp),
+                                        )
                                     }
                                 }
                             }
@@ -473,17 +502,16 @@ fun DetailScreen(
                             ) {
                                 Text(
                                     text = if (detail.contentType == ContentType.MANGA) {
-                                        "章节目录（${state.chapters.size}）"
+                                        "目錄　共 ${state.chapters.size} 話"
                                     } else {
-                                        "分卷目录（${state.chapters.size}）"
+                                        "目錄　共 ${state.chapters.size} 卷"
                                     },
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleMedium,
                                 )
                                 TextButton(onClick = viewModel::toggleOrder) {
                                     Icon(Icons.Rounded.SwapVert, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text(if (state.reverseOrder) "倒序" else "正序")
+                                    Text(if (state.reverseOrder) "新的在前" else "舊的在前")
                                 }
                             }
 
@@ -513,7 +541,7 @@ fun DetailScreen(
                             val isSelected = chapter.id in state.selectedForDownload
                             val isDownloaded = chapter.id in state.downloadedIds
                             val isLastRead = chapter.id == state.lastReadChapterId
-                            OutlinedCard(
+                            Surface(
                                 onClick = {
                                     if (state.downloadMode) {
                                         viewModel.toggleChapterSelection(chapter.id)
@@ -521,35 +549,40 @@ fun DetailScreen(
                                         onOpenReader(detail.contentType, detail.pathWord, chapter.id, detail.title, detail.cover)
                                     }
                                 },
-                                border = when {
-                                    isSelected -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-                                    isLastRead -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.tertiary)
-                                    else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                                },
                                 shape = RoundedCornerShape(10.dp),
+                                color = when {
+                                    isSelected -> MaterialTheme.colorScheme.primaryContainer
+                                    isLastRead -> MaterialTheme.colorScheme.tertiaryContainer
+                                    else -> MaterialTheme.colorScheme.surfaceContainer
+                                },
+                                contentColor = when {
+                                    isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
+                                    isLastRead -> MaterialTheme.colorScheme.onTertiaryContainer
+                                    else -> MaterialTheme.colorScheme.onSurface
+                                },
+                                border = if (isSelected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 10.dp, vertical = 12.dp),
+                                        .padding(horizontal = 12.dp, vertical = 13.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
                                     Text(
                                         text = chapter.name,
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = MaterialTheme.typography.bodyMedium,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f),
-                                        color = if (isLastRead) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                         fontWeight = if (isLastRead) FontWeight.SemiBold else FontWeight.Normal,
                                     )
                                     if (isDownloaded) {
                                         Spacer(Modifier.width(4.dp))
                                         Icon(
                                             imageVector = Icons.Rounded.CheckCircle,
-                                            contentDescription = "已离线",
-                                            tint = MaterialTheme.colorScheme.primary,
+                                            contentDescription = "已下載",
+                                            tint = if (isLastRead) LocalContentColor.current else MaterialTheme.colorScheme.tertiary,
                                             modifier = Modifier.size(14.dp),
                                         )
                                     }

@@ -1,10 +1,10 @@
 package com.purecopy.reader.feature.profile
 
-import com.purecopy.reader.core.text.ConversionMode
-
+import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,23 +17,23 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Backup
-import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Hub
-import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -54,27 +54,36 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import coil3.compose.AsyncImage
 import com.purecopy.reader.core.database.ReadingHistoryEntity
 import com.purecopy.reader.core.datastore.AppPreferencesRepository
 import com.purecopy.reader.core.datastore.AppSettings
 import com.purecopy.reader.core.datastore.ThemeMode
+import com.purecopy.reader.core.text.ConversionMenu
+import com.purecopy.reader.core.text.ConversionMode
+import com.purecopy.reader.core.text.shownIn
+import com.purecopy.reader.core.ui.components.ConfirmDialog
+import com.purecopy.reader.core.ui.components.CoverImage
 import com.purecopy.reader.data.repository.LibraryRepository
 import com.purecopy.reader.domain.model.ContentType
 import com.purecopy.reader.domain.source.ContentSource
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -96,6 +105,8 @@ class ProfileViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
 
     val history: StateFlow<List<ReadingHistoryEntity>> = libraryRepository.observeHistory(null)
+        .combine(prefs.settings.map { it.titleMode }.distinctUntilChanged()) { list, mode -> list.map { it.shownIn(mode) } }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _uiState = MutableStateFlow(ProfileUiState())
@@ -108,10 +119,10 @@ class ProfileViewModel @Inject constructor(
             runCatching { source.login(username, password, preferWebChannel = true) }
                 .onSuccess { profile ->
                     prefs.saveAccount(profile.token, profile.username, profile.nickname, profile.avatar)
-                    _uiState.update { it.copy(isLoggingIn = false, message = "登录成功：${profile.nickname.ifBlank { profile.username }}") }
+                    _uiState.update { it.copy(isLoggingIn = false, message = "登入成功：${profile.nickname.ifBlank { profile.username }}") }
                 }
                 .onFailure { err ->
-                    _uiState.update { it.copy(isLoggingIn = false, message = "登录失败：${err.localizedMessage}") }
+                    _uiState.update { it.copy(isLoggingIn = false, message = "登入失敗：${err.localizedMessage}") }
                 }
         }
     }
@@ -123,10 +134,10 @@ class ProfileViewModel @Inject constructor(
             runCatching { source.verifyToken(token) }
                 .onSuccess { profile ->
                     prefs.saveAccount(profile.token, profile.username, profile.nickname, profile.avatar)
-                    _uiState.update { it.copy(isLoggingIn = false, message = "Token 校验通过") }
+                    _uiState.update { it.copy(isLoggingIn = false, message = "Token 驗證通過") }
                 }
                 .onFailure { err ->
-                    _uiState.update { it.copy(isLoggingIn = false, message = "Token 无效：${err.localizedMessage}") }
+                    _uiState.update { it.copy(isLoggingIn = false, message = "Token 無效：${err.localizedMessage}") }
                 }
         }
     }
@@ -135,10 +146,10 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching { libraryRepository.syncRemoteCollections() }
                 .onSuccess { count ->
-                    _uiState.update { it.copy(message = "已从拷贝账号同步导入 $count 部收藏") }
+                    _uiState.update { it.copy(message = "已從拷貝帳號匯入 $count 部收藏") }
                 }
                 .onFailure { err ->
-                    _uiState.update { it.copy(message = err.localizedMessage ?: "同步失败") }
+                    _uiState.update { it.copy(message = err.localizedMessage ?: "同步失敗") }
                 }
         }
     }
@@ -146,14 +157,14 @@ class ProfileViewModel @Inject constructor(
     fun logout() {
         viewModelScope.launch {
             prefs.clearAccount()
-            _uiState.update { it.copy(message = "已退出拷贝账号（本地书架完整保留）") }
+            _uiState.update { it.copy(message = "已登出拷貝帳號，書架都還在") }
         }
     }
 
     fun clearHistory() {
         viewModelScope.launch {
             libraryRepository.clearHistory()
-            _uiState.update { it.copy(message = "阅读历史已清空") }
+            _uiState.update { it.copy(message = "閱讀紀錄已清空") }
         }
     }
 
@@ -182,6 +193,16 @@ fun ProfileScreen(
     val uiState by viewModel.uiState.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     var showLoginDialog by remember { mutableStateOf(false) }
+    var confirmClear by remember { mutableStateOf(false) }
+    if (confirmClear) {
+        ConfirmDialog(
+            title = "清空閱讀紀錄？",
+            text = "讀到哪一話的紀錄會全部刪除，不能復原。書架上的作品不受影響。",
+            confirmLabel = "清空",
+            onConfirm = viewModel::clearHistory,
+            onDismiss = { confirmClear = false },
+        )
+    }
 
     LaunchedEffect(uiState.message) {
         uiState.message?.let {
@@ -192,7 +213,7 @@ fun ProfileScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = { TopAppBar(title = { Text("我的 · CopyCopy TW") }) },
+        topBar = { TopAppBar(title = { Text("我的") }) },
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
@@ -201,11 +222,7 @@ fun ProfileScreen(
         ) {
             // Account card
             item(key = "account") {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                ) {
+                Group(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -222,25 +239,24 @@ fun ProfileScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = if (settings.isLoggedIn) {
-                                    settings.copyNickname.ifBlank { settings.copyUsername.ifBlank { "已登录拷贝账号" } }
+                                    settings.copyNickname.ifBlank { settings.copyUsername.ifBlank { "已登入拷貝帳號" } }
                                 } else {
-                                    "游客模式（本地书架）"
+                                    "未登入"
                                 },
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
                             )
                             Text(
-                                text = if (settings.isLoggedIn) "可一键导入云端漫画/轻小说收藏" else "可选登录拷贝账号同步收藏夹",
+                                text = if (settings.isLoggedIn) "可以匯入雲端的漫畫和小說收藏" else "不登入也能看，登入後可匯入收藏",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         if (settings.isLoggedIn) {
                             IconButton(onClick = viewModel::syncCollections) {
-                                Icon(Icons.Rounded.Sync, contentDescription = "同步收藏")
+                                Icon(Icons.Rounded.Sync, contentDescription = "匯入收藏")
                             }
                             IconButton(onClick = viewModel::logout) {
-                                Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = "退出")
+                                Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = "登出")
                             }
                         } else {
                             Button(onClick = { showLoginDialog = true }, enabled = !uiState.isLoggingIn) {
@@ -251,83 +267,68 @@ fun ProfileScreen(
                 }
             }
 
-            // Core tools
+            // 工具
             item(key = "tools") {
-                ListItem(
-                    headlineContent = { Text("離線下載與快取管理") },
-                    supportingContent = { Text("管理已快取的漫畫章節與輕小說分卷") },
-                    leadingContent = { Icon(Icons.Rounded.Download, contentDescription = null) },
-                    modifier = Modifier.clickable(onClick = onOpenDownloads),
-                )
-                ListItem(
-                    headlineContent = { Text("網路工具箱") },
-                    supportingContent = { Text("當前節點：${settings.apiHost} · ${settings.proxyMode.label}") },
-                    leadingContent = { Icon(Icons.Rounded.Hub, contentDescription = null) },
-                    modifier = Modifier.clickable(onClick = onOpenNetworkToolbox),
-                )
-                ListItem(
-                    headlineContent = { Text("本地備份與 WebDAV 同步") },
-                    supportingContent = { Text("JSON 匯入匯出 · 堅果雲/Alist/Nextcloud 雲端合併") },
-                    leadingContent = { Icon(Icons.Rounded.Backup, contentDescription = null) },
-                    modifier = Modifier.clickable(onClick = onOpenBackup),
-                )
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                Group(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    ToolRow(Icons.Rounded.Download, "下載", "已存到手機的章節", onOpenDownloads)
+                    ToolRow(Icons.Rounded.Hub, "網路工具箱", "目前節點 ${settings.apiHost}", onOpenNetworkToolbox)
+                    ToolRow(Icons.Rounded.Backup, "備份與同步", "匯出備份檔，或同步到 WebDAV", onOpenBackup)
+                }
             }
 
-            // Appearance & T2S settings
+            // 外觀與簡轉繁
             item(key = "prefs") {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                    Text("外觀與閱讀偏好", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(
-                            ThemeMode.SYSTEM to "跟隨系統",
-                            ThemeMode.LIGHT to "淺色",
-                            ThemeMode.DARK to "深色",
-                        ).forEach { (mode, label) ->
-                            FilterChip(
-                                selected = settings.themeMode == mode,
-                                onClick = { viewModel.setTheme(mode, settings.dynamicColor) },
-                                label = { Text(label) },
-                            )
+                Group(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text("外觀", style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(
+                                ThemeMode.DARK to "夕暮",
+                                ThemeMode.LIGHT to "淺色",
+                                ThemeMode.SYSTEM to "跟隨系統",
+                            ).forEach { (mode, label) ->
+                                FilterChip(
+                                    selected = settings.themeMode == mode,
+                                    onClick = { viewModel.setTheme(mode, settings.dynamicColor) },
+                                    label = { Text(label) },
+                                )
+                            }
                         }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Material You 動態取色 (Android 12+)")
-                        Switch(
-                            checked = settings.dynamicColor,
-                            onCheckedChange = { viewModel.setTheme(settings.themeMode, it) },
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("書名、簡介與目錄", modifier = Modifier.weight(1f))
-                        com.purecopy.reader.core.text.ConversionMenu(settings.titleMode) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("改用手機桌布配色", style = MaterialTheme.typography.bodyLarge)
+                                    Text(
+                                        "打開後不使用夕暮書庫的配色",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Switch(
+                                    checked = settings.dynamicColor,
+                                    onCheckedChange = { viewModel.setTheme(settings.themeMode, it) },
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(18.dp))
+                        Text("簡轉繁", style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(4.dp))
+                        ConversionRow("書名、簡介和目錄", settings.titleMode) {
                             viewModel.setT2S(it, settings.bodyMode)
                         }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("輕小說正文", modifier = Modifier.weight(1f))
-                        com.purecopy.reader.core.text.ConversionMenu(settings.bodyMode) {
+                        ConversionRow("小說內文", settings.bodyMode) {
                             viewModel.setT2S(settings.titleMode, it)
                         }
                     }
                 }
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             }
 
-            // Recent history header
+            // 閱讀紀錄
             item(key = "history_header") {
                 Row(
                     modifier = Modifier
@@ -337,13 +338,10 @@ fun ProfileScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.History, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("最近閱讀歷史（${history.size}）", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("閱讀紀錄", style = MaterialTheme.typography.titleMedium)
                     }
                     if (history.isNotEmpty()) {
-                        TextButton(onClick = viewModel::clearHistory) {
-                            Icon(Icons.Rounded.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
+                        TextButton(onClick = { confirmClear = true }) {
                             Text("清空")
                         }
                     }
@@ -354,12 +352,11 @@ fun ProfileScreen(
                 val type = runCatching { ContentType.valueOf(item.contentType) }.getOrDefault(ContentType.MANGA)
                 ListItem(
                     leadingContent = {
-                        AsyncImage(
-                            model = item.cover,
-                            contentDescription = item.title,
-                            contentScale = ContentScale.Crop,
+                        CoverImage(
+                            url = item.cover,
+                            title = item.title,
                             modifier = Modifier
-                                .size(width = 44.dp, height = 60.dp)
+                                .size(width = 46.dp, height = 64.dp)
                                 .clip(RoundedCornerShape(6.dp)),
                         )
                     },
@@ -368,7 +365,7 @@ fun ProfileScreen(
                     },
                     supportingContent = {
                         Text(
-                            "${if (type == ContentType.MANGA) "漫畫" else "輕小說"} · 讀至 ${item.chapterName}",
+                            "${if (type == ContentType.MANGA) "漫畫" else "輕小說"}　讀到 ${item.chapterName}",
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -393,6 +390,36 @@ fun ProfileScreen(
                 viewModel.loginWithToken(t)
             },
         )
+    }
+}
+
+@Composable
+private fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        content = content,
+    )
+}
+
+@Composable
+private fun ToolRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingContent = { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        trailingContent = { Icon(Icons.Rounded.ChevronRight, contentDescription = null) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.clickable(onClick = onClick),
+    )
+}
+
+@Composable
+private fun ConversionRow(label: String, mode: ConversionMode, onChange: (ConversionMode) -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        ConversionMenu(mode, onChange)
     }
 }
 

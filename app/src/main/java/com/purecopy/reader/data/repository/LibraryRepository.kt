@@ -126,7 +126,7 @@ class LibraryRepository @Inject constructor(
      */
     suspend fun syncRemoteCollections(): Int {
         val token = prefs.current().copyToken
-        if (token.isBlank()) throw IllegalStateException("请先登录拷贝漫画账号")
+        if (token.isBlank()) throw IllegalStateException("請先登入拷貝漫畫帳號")
         var imported = 0
         for (type in listOf(ContentType.MANGA, ContentType.NOVEL)) {
             val remoteList = runCatching { source.fetchRemoteCollections(type, token) }.getOrDefault(emptyList())
@@ -203,7 +203,10 @@ class LibraryRepository @Inject constructor(
                         if (localImg.exists()) page.copy(localPath = localImg.absolutePath) else page
                     }
                     if (localPages.isNotEmpty() && localPages.all { it.localPath != null }) {
-                        return saved.copy(pages = localPages)
+                        return saved.copy(
+                            pages = localPages,
+                            chapterName = prefs.current().titleMode.convert(saved.chapterName),
+                        )
                     }
                 }
             }
@@ -221,7 +224,8 @@ class LibraryRepository @Inject constructor(
             val contentFile = File(task.localDir, "content.json")
             if (contentFile.exists()) {
                 runCatching {
-                    return json.decodeFromString<NovelChapterContent>(contentFile.readText())
+                    val saved = json.decodeFromString<NovelChapterContent>(contentFile.readText())
+                    return saved.copy(volumeName = prefs.current().titleMode.convert(saved.volumeName))
                 }
             }
         }

@@ -82,7 +82,7 @@ class BackupViewModel @Inject constructor(
     fun saveWebDav(url: String, user: String, pass: String, dir: String) {
         viewModelScope.launch {
             prefs.updateWebDav(url, user, pass, dir)
-            _uiState.update { it.copy(message = "WebDAV 配置已保存") }
+            _uiState.update { it.copy(message = "WebDAV 設定已儲存") }
         }
     }
 
@@ -94,9 +94,9 @@ class BackupViewModel @Inject constructor(
                 val json = backupManager.exportJson()
                 writeBlock(json)
             }.onSuccess {
-                _uiState.update { it.copy(busy = false, message = "本地 JSON 备份导出成功") }
+                _uiState.update { it.copy(busy = false, message = "備份檔已匯出") }
             }.onFailure { err ->
-                _uiState.update { it.copy(busy = false, message = "导出失败：${err.localizedMessage}") }
+                _uiState.update { it.copy(busy = false, message = "匯出失敗：${err.localizedMessage}") }
             }
         }
     }
@@ -110,12 +110,12 @@ class BackupViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             busy = false,
-                            message = "已恢复 ${summary.bookshelfMerged} 条书架记录和 ${summary.historyMerged} 条历史",
+                            message = "已還原書架 ${summary.bookshelfMerged} 部、閱讀紀錄 ${summary.historyMerged} 筆",
                         )
                     }
                 }
                 .onFailure { err ->
-                    _uiState.update { it.copy(busy = false, message = "导入失败：${err.localizedMessage}") }
+                    _uiState.update { it.copy(busy = false, message = "匯入失敗：${err.localizedMessage}") }
                 }
         }
     }
@@ -127,10 +127,10 @@ class BackupViewModel @Inject constructor(
             prefs.updateWebDav(url, user, pass, dir)
             runCatching { backupManager.testWebDavConnection() }
                 .onSuccess { code ->
-                    _uiState.update { it.copy(busy = false, message = "WebDAV 连接成功 (HTTP $code)") }
+                    _uiState.update { it.copy(busy = false, message = "WebDAV 連線成功 (HTTP $code)") }
                 }
                 .onFailure { err ->
-                    _uiState.update { it.copy(busy = false, message = err.localizedMessage ?: "连接失败") }
+                    _uiState.update { it.copy(busy = false, message = err.localizedMessage ?: "連線失敗") }
                 }
         }
     }
@@ -142,10 +142,10 @@ class BackupViewModel @Inject constructor(
             prefs.updateWebDav(url, user, pass, dir)
             runCatching { backupManager.uploadToWebDav() }
                 .onSuccess {
-                    _uiState.update { it.copy(busy = false, message = "已上传备份到 WebDAV 云端") }
+                    _uiState.update { it.copy(busy = false, message = "備份已上傳到 WebDAV") }
                 }
                 .onFailure { err ->
-                    _uiState.update { it.copy(busy = false, message = err.localizedMessage ?: "上传失败") }
+                    _uiState.update { it.copy(busy = false, message = err.localizedMessage ?: "上傳失敗") }
                 }
         }
     }
@@ -160,12 +160,12 @@ class BackupViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             busy = false,
-                            message = "云端同步成功：合并 ${summary.bookshelfMerged} 条书架与 ${summary.historyMerged} 条历史",
+                            message = "已從雲端合併書架 ${summary.bookshelfMerged} 部、閱讀紀錄 ${summary.historyMerged} 筆",
                         )
                     }
                 }
                 .onFailure { err ->
-                    _uiState.update { it.copy(busy = false, message = err.localizedMessage ?: "拉取失败") }
+                    _uiState.update { it.copy(busy = false, message = err.localizedMessage ?: "下載失敗") }
                 }
         }
     }
@@ -230,7 +230,7 @@ fun BackupWebDavScreen(
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
                     }
                 },
-                title = { Text("本地備份與 WebDAV 同步") },
+                title = { Text("備份與同步") },
             )
         },
     ) { innerPadding ->
@@ -242,9 +242,9 @@ fun BackupWebDavScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("本地 JSON 備份", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("備份到檔案", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                text = "包含书架、阅读进度、阅读历史与排版偏好（不含拷贝账号密码）。导入时按最新时间戳智能合并。",
+                text = "備份內容有書架、閱讀進度、閱讀紀錄和排版設定，不含拷貝帳號密碼。匯入時會合併，以較新的紀錄為準。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -255,7 +255,7 @@ fun BackupWebDavScreen(
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(Icons.Rounded.FileUpload, contentDescription = null)
-                    Text(" 匯出 JSON")
+                    Text(" 匯出備份")
                 }
                 OutlinedButton(
                     onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
@@ -263,16 +263,16 @@ fun BackupWebDavScreen(
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(Icons.Rounded.FileDownload, contentDescription = null)
-                    Text(" 匯入恢復")
+                    Text(" 匯入還原")
                 }
             }
 
             HorizontalDivider()
-            Text("WebDAV 雲同步（堅果雲 / Alist / Nextcloud）", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("WebDAV 雲端同步", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             OutlinedTextField(
                 value = url,
                 onValueChange = { url = it },
-                label = { Text("伺服器地址") },
+                label = { Text("伺服器網址") },
                 placeholder = { Text("https://dav.jianguoyun.com/dav/") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -280,14 +280,14 @@ fun BackupWebDavScreen(
             OutlinedTextField(
                 value = user,
                 onValueChange = { user = it },
-                label = { Text("賬號") },
+                label = { Text("帳號") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
                 value = pass,
                 onValueChange = { pass = it },
-                label = { Text("應用密碼") },
+                label = { Text("應用程式密碼") },
                 visualTransformation = PasswordVisualTransformation(),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -295,7 +295,7 @@ fun BackupWebDavScreen(
             OutlinedTextField(
                 value = dir,
                 onValueChange = { dir = it },
-                label = { Text("遠端目錄名") },
+                label = { Text("雲端資料夾名稱") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -305,7 +305,7 @@ fun BackupWebDavScreen(
                     onClick = { viewModel.saveWebDav(url, user, pass, dir) },
                     enabled = !uiState.busy,
                     modifier = Modifier.weight(1f),
-                ) { Text("儲存配置") }
+                ) { Text("儲存設定") }
                 OutlinedButton(
                     onClick = { viewModel.testWebDav(url, user, pass, dir) },
                     enabled = !uiState.busy,
@@ -320,7 +320,7 @@ fun BackupWebDavScreen(
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(Icons.Rounded.CloudUpload, contentDescription = null)
-                    Text(" 上傳雲端")
+                    Text(" 上傳備份")
                 }
                 Button(
                     onClick = { viewModel.restoreWebDav(url, user, pass, dir) },
@@ -328,7 +328,7 @@ fun BackupWebDavScreen(
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(Icons.Rounded.CloudDownload, contentDescription = null)
-                    Text(" 拉取合併")
+                    Text(" 下載合併")
                 }
             }
             Spacer(Modifier.height(24.dp))

@@ -37,6 +37,8 @@ object NovelPaginator {
         var currentBlocks = mutableListOf<NovelBlock>()
         var currentHeight = 0f
         var currentStartOffset = 0
+        // 標題本身沒有位置，以標題開頭的頁面沿用前一段結尾，進度才不會被記成 0
+        var reachedOffset = 0
 
         fun flushPage() {
             if (currentBlocks.isNotEmpty()) {
@@ -63,6 +65,7 @@ object NovelPaginator {
                             blocks = listOf(block),
                         )
                     )
+                    reachedOffset = block.charOffset + 1
                 }
 
                 is NovelBlock.Heading -> {
@@ -70,7 +73,7 @@ object NovelPaginator {
                     if (currentBlocks.isNotEmpty() && currentHeight + headingHeight > usableHeight) {
                         flushPage()
                     }
-                    if (currentBlocks.isEmpty()) currentStartOffset = 0
+                    if (currentBlocks.isEmpty()) currentStartOffset = reachedOffset
                     currentBlocks.add(block)
                     currentHeight += headingHeight
                 }
@@ -118,6 +121,7 @@ object NovelPaginator {
                             flushPage()
                         }
                     }
+                    reachedOffset = block.charOffset + block.text.length + 1
                 }
             }
         }

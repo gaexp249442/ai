@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +40,6 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -64,6 +64,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -89,6 +91,8 @@ import com.purecopy.reader.core.datastore.AppSettings
 import com.purecopy.reader.core.datastore.MangaReadMode
 import com.purecopy.reader.core.ui.components.ErrorRetryView
 import com.purecopy.reader.core.ui.components.LoadingBox
+import com.purecopy.reader.core.ui.theme.Dusk
+import com.purecopy.reader.core.ui.theme.SystemBarIcons
 import com.purecopy.reader.data.repository.LibraryRepository
 import com.purecopy.reader.domain.model.ChapterItem
 import com.purecopy.reader.domain.model.ContentType
@@ -238,7 +242,7 @@ class MangaReaderViewModel @Inject constructor(
                         it.copy(
                             isLoading = false,
                             catalog = catalog,
-                            error = err.localizedMessage ?: "加载漫画章节失败",
+                            error = err.localizedMessage ?: "漫畫章節載入失敗",
                         )
                     }
                 }
@@ -309,7 +313,7 @@ class MangaReaderViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isAppendingNext = false,
-                            appendError = err.localizedMessage ?: "无缝加载下一话失败",
+                            appendError = err.localizedMessage ?: "下一話載入失敗",
                         )
                     }
                 }
@@ -388,6 +392,14 @@ fun MangaReaderScreen(
     var showControls by remember { mutableStateOf(false) }
     var showSettingsSheet by remember { mutableStateOf(false) }
     var showCatalogSheet by remember { mutableStateOf(false) }
+    val keyFocus = remember { FocusRequester() }
+
+    SystemBarIcons(light = true)
+
+    // 音量鍵翻頁要有焦點才收得到；選單關掉後把焦點拿回來
+    LaunchedEffect(showSettingsSheet, showCatalogSheet) {
+        if (!showSettingsSheet && !showCatalogSheet) runCatching { keyFocus.requestFocus() }
+    }
 
     LaunchedEffect(pathWord, chapterId) {
         viewModel.openChapter(pathWord, chapterId, workTitle, workCover)
@@ -522,7 +534,9 @@ fun MangaReaderScreen(
                 } else {
                     false
                 }
-            },
+            }
+            .focusRequester(keyFocus)
+            .focusable(),
     ) {
         when {
             state.isLoading -> LoadingBox()
@@ -553,13 +567,13 @@ fun MangaReaderScreen(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .background(Color(0xFF16181D))
+                                            .background(Color(0xFF281D18))
                                             .padding(horizontal = 16.dp, vertical = 22.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Text(
-                                            text = "——  下一话：${row.chapterName}（共 ${row.pageCount} 页）  ——",
-                                            color = Color.White.copy(alpha = 0.85f),
+                                            text = "下一話　${row.chapterName}　共 ${row.pageCount} 頁",
+                                            color = Dusk.Paper.copy(alpha = 0.85f),
                                             style = MaterialTheme.typography.labelLarge,
                                         )
                                     }
@@ -586,30 +600,30 @@ fun MangaReaderScreen(
                                     state.isAppendingNext -> {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             CircularProgressIndicator(
-                                                color = Color.White,
+                                                color = Dusk.Paper,
                                                 modifier = Modifier.size(20.dp),
                                                 strokeWidth = 2.dp,
                                             )
                                             Spacer(Modifier.width(10.dp))
-                                            Text("正在無縫載入下一話...", color = Color.White.copy(alpha = 0.85f))
+                                            Text("正在載入下一話", color = Dusk.Paper.copy(alpha = 0.85f))
                                         }
                                     }
                                     state.appendError != null -> {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text(state.appendError!!, color = Color.White.copy(alpha = 0.7f))
+                                            Text(state.appendError!!, color = Dusk.Paper.copy(alpha = 0.7f))
                                             Spacer(Modifier.height(8.dp))
                                             OutlinedButton(onClick = viewModel::loadNextChapterSeamless) {
-                                                Text("重試載入下一話", color = Color.White)
+                                                Text("重試載入下一話", color = Dusk.Paper)
                                             }
                                         }
                                     }
                                     state.hasNextAfterTail -> {
                                         OutlinedButton(onClick = viewModel::loadNextChapterSeamless) {
-                                            Text("繼續下滑或點選無縫載入下一話", color = Color.White)
+                                            Text("載入下一話", color = Dusk.Paper)
                                         }
                                     }
                                     else -> {
-                                        Text("已經看到最新一話了", color = Color.White.copy(alpha = 0.6f))
+                                        Text("已經是最新一話", color = Dusk.Paper.copy(alpha = 0.6f))
                                     }
                                 }
                             }
@@ -657,26 +671,26 @@ fun MangaReaderScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.Black.copy(alpha = 0.80f))
+                    .background(Dusk.Ink.copy(alpha = 0.92f))
                     .statusBarsPadding()
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = Color.White)
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = Dusk.Paper)
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = workTitle,
                         style = MaterialTheme.typography.titleSmall,
-                        color = Color.White,
+                        color = Dusk.Paper,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = activeChapter?.chapterName.orEmpty(),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.78f),
+                        color = Dusk.Paper.copy(alpha = 0.78f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -685,13 +699,13 @@ fun MangaReaderScreen(
                     IconButton(onClick = { showCatalogSheet = true }) {
                         Icon(
                             Icons.AutoMirrored.Rounded.FormatListBulleted,
-                            contentDescription = "章节目录",
-                            tint = Color.White,
+                            contentDescription = "目錄",
+                            tint = Dusk.Paper,
                         )
                     }
                 }
                 IconButton(onClick = { showSettingsSheet = true }) {
-                    Icon(Icons.Rounded.Settings, contentDescription = "阅读设置", tint = Color.White)
+                    Icon(Icons.Rounded.Settings, contentDescription = "閱讀設定", tint = Dusk.Paper)
                 }
             }
         }
@@ -706,7 +720,7 @@ fun MangaReaderScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.Black.copy(alpha = 0.84f))
+                    .background(Dusk.Ink.copy(alpha = 0.92f))
                     .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
@@ -714,7 +728,7 @@ fun MangaReaderScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = "${state.currentPage + 1}",
-                            color = Color.White,
+                            color = Dusk.Paper,
                             style = MaterialTheme.typography.labelMedium,
                         )
                         Slider(
@@ -740,7 +754,7 @@ fun MangaReaderScreen(
                         )
                         Text(
                             text = "$activePageCount",
-                            color = Color.White,
+                            color = Dusk.Paper,
                             style = MaterialTheme.typography.labelMedium,
                         )
                     }
@@ -757,22 +771,22 @@ fun MangaReaderScreen(
                         Icon(
                             Icons.Rounded.ChevronLeft,
                             contentDescription = null,
-                            tint = if (state.hasPrev) Color.White else Color.Gray,
+                            tint = if (state.hasPrev) Dusk.Paper else Dusk.Paper.copy(alpha = 0.38f),
                         )
-                        Text("上一話", color = if (state.hasPrev) Color.White else Color.Gray)
+                        Text("上一話", color = if (state.hasPrev) Dusk.Paper else Dusk.Paper.copy(alpha = 0.38f))
                     }
                     TextButton(onClick = { showSettingsSheet = true }) {
-                        Text(settings.mangaReadMode.label, color = Color.White)
+                        Text(settings.mangaReadMode.label, color = Dusk.Paper)
                     }
                     TextButton(
                         onClick = viewModel::goNextChapter,
                         enabled = state.hasNext,
                     ) {
-                        Text("下一話", color = if (state.hasNext) Color.White else Color.Gray)
+                        Text("下一話", color = if (state.hasNext) Dusk.Paper else Dusk.Paper.copy(alpha = 0.38f))
                         Icon(
                             Icons.Rounded.ChevronRight,
                             contentDescription = null,
-                            tint = if (state.hasNext) Color.White else Color.Gray,
+                            tint = if (state.hasNext) Dusk.Paper else Dusk.Paper.copy(alpha = 0.38f),
                         )
                     }
                 }
@@ -783,12 +797,15 @@ fun MangaReaderScreen(
     if (showCatalogSheet) {
         ModalBottomSheet(onDismissRequest = { showCatalogSheet = false }) {
             Text(
-                text = "章节目录（${state.catalog.size}）",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                text = "目錄　共 ${state.catalog.size} 話",
+                style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
             )
-            LazyColumn(modifier = Modifier.fillMaxWidth().height(420.dp)) {
+            // 打開就停在正在看的那一話附近
+            val catalogState = rememberLazyListState(
+                initialFirstVisibleItemIndex = (state.catalog.indexOfFirst { it.id == state.activeChapterId } - 3).coerceAtLeast(0),
+            )
+            LazyColumn(state = catalogState, modifier = Modifier.fillMaxWidth().height(420.dp)) {
                 items(state.catalog, key = { it.id }) { chap ->
                     val current = chap.id == state.activeChapterId
                     ListItem(
@@ -800,7 +817,7 @@ fun MangaReaderScreen(
                             )
                         },
                         trailingContent = if (current) {
-                            { Text("當前", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary) }
+                            { Text("正在看", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary) }
                         } else null,
                         modifier = Modifier.clickable {
                             showCatalogSheet = false
@@ -808,7 +825,6 @@ fun MangaReaderScreen(
                             viewModel.jumpToChapter(chap.id)
                         },
                     )
-                    HorizontalDivider()
                 }
             }
         }
@@ -822,7 +838,7 @@ fun MangaReaderScreen(
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("漫畫閱讀設定", style = MaterialTheme.typography.titleMedium)
+                Text("閱讀設定", style = MaterialTheme.typography.titleLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MangaReadMode.entries.forEach { mode ->
                         FilterChip(
@@ -833,17 +849,17 @@ fun MangaReaderScreen(
                     }
                 }
                 SettingSwitchRow(
-                    label = "音量键翻页",
+                    label = "音量鍵翻頁",
                     checked = settings.mangaVolumeKeyTurn,
                     onCheckedChange = { viewModel.updateSettings(volumeKeyTurn = it) },
                 )
                 SettingSwitchRow(
-                    label = "阅读时保持屏幕常亮",
+                    label = "閱讀時螢幕不關",
                     checked = settings.mangaKeepScreenOn,
                     onCheckedChange = { viewModel.updateSettings(keepScreenOn = it) },
                 )
                 SettingSwitchRow(
-                    label = "显示底部状态角标",
+                    label = "右下角顯示頁碼、時間和電量",
                     checked = settings.mangaShowStatusBar,
                     onCheckedChange = { viewModel.updateSettings(showStatusBar = it) },
                 )
@@ -929,7 +945,7 @@ private fun MangaPageImage(
     }
     SubcomposeAsyncImage(
         model = model,
-        contentDescription = "第 ${page.index + 1} 页",
+        contentDescription = "第 ${page.index + 1} 頁",
         contentScale = contentScale,
         modifier = modifier,
         loading = {
@@ -940,9 +956,9 @@ private fun MangaPageImage(
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(color = Color.White.copy(alpha = 0.7f))
+                    CircularProgressIndicator(color = Dusk.Paper.copy(alpha = 0.7f))
                     Spacer(Modifier.height(8.dp))
-                    Text("${page.index + 1}", color = Color.White.copy(alpha = 0.7f))
+                    Text("${page.index + 1}", color = Dusk.Paper.copy(alpha = 0.7f))
                 }
             }
         },
@@ -953,7 +969,7 @@ private fun MangaPageImage(
                     .height(260.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("第 ${page.index + 1} 页加载失败", color = Color.White.copy(alpha = 0.7f))
+                Text("第 ${page.index + 1} 頁載入失敗", color = Dusk.Paper.copy(alpha = 0.7f))
             }
         },
     )
@@ -978,20 +994,20 @@ private fun ReaderStatusPill(
     }
     Row(
         modifier = modifier
-            .background(Color.Black.copy(alpha = 0.58f), shape = MaterialTheme.shapes.small)
+            .background(Dusk.Ink.copy(alpha = 0.72f), shape = MaterialTheme.shapes.small)
             .padding(horizontal = 8.dp, vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text = chapterName,
-            color = Color.White.copy(alpha = 0.85f),
+            color = Dusk.Paper.copy(alpha = 0.85f),
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(text = pageText, color = Color.White, style = MaterialTheme.typography.labelSmall)
-        Text(text = timeStr, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall)
-        Text(text = "$batteryPct%", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall)
+        Text(text = pageText, color = Dusk.Paper, style = MaterialTheme.typography.labelSmall)
+        Text(text = timeStr, color = Dusk.Paper.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall)
+        Text(text = "$batteryPct%", color = Dusk.Paper.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -1006,7 +1022,7 @@ private fun SettingSwitchRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

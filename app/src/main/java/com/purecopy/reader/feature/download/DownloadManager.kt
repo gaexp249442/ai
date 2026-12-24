@@ -156,7 +156,7 @@ class ChapterDownloadWorker @AssistedInject constructor(
             dao.upsert(
                 fresh.copy(
                     status = "FAILED",
-                    errorMessage = err.localizedMessage ?: "下载失败",
+                    errorMessage = err.localizedMessage ?: "下載失敗",
                     updatedAt = System.currentTimeMillis(),
                 )
             )

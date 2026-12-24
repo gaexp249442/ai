@@ -116,7 +116,7 @@ class NetworkToolboxViewModel @Inject constructor(
                 enableSmartDoh = enableSmartDoh,
             )
             clientManager.applySettingsImmediately(prefs.current())
-            _uiState.update { it.copy(message = "网络配置已保存并立即生效") }
+            _uiState.update { it.copy(message = "網路設定已儲存") }
         }
     }
 
@@ -134,7 +134,7 @@ class NetworkToolboxViewModel @Inject constructor(
                 it.copy(
                     isTesting = false,
                     testResults = results,
-                    message = if (best != null) "最快可用节点：${best.host} (${best.latencyMs}ms)" else "所有节点均未连通，请检查代理或自定义域名",
+                    message = if (best != null) "最快的節點：${best.host}（${best.latencyMs}ms）" else "所有節點都連不上，請檢查代理或自訂網域",
                 )
             }
         }
@@ -193,7 +193,7 @@ fun NetworkToolboxScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("API 與網頁域名", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("API 與網頁網域", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             OutlinedTextField(
                 value = apiHost,
                 onValueChange = { apiHost = it },
@@ -213,13 +213,13 @@ fun NetworkToolboxScreen(
             OutlinedTextField(
                 value = webHost,
                 onValueChange = { webHost = it },
-                label = { Text("網頁端 / 登入域名") },
+                label = { Text("網頁版／登入網域") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
 
             HorizontalDivider()
-            Text("CDN 線路與協議頭", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("圖片線路與連線標頭", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = cdnRegion == 1,
@@ -242,8 +242,8 @@ fun NetworkToolboxScreen(
             OutlinedTextField(
                 value = optionalAuthKey,
                 onValueChange = { optionalAuthKey = it },
-                label = { Text("可選 API 簽名金鑰 (X-Auth-Signature)") },
-                placeholder = { Text("留空則走標準 Header") },
+                label = { Text("API 簽章金鑰（選填，X-Auth-Signature）") },
+                placeholder = { Text("留空就用標準標頭") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -253,9 +253,9 @@ fun NetworkToolboxScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("啟用無廣告 WebView 兜底解析")
+                    Text("網頁備援讀取")
                     Text(
-                        "当轻小说或漫画接口被限流/锁章时尝试网页提取",
+                        "資料來源被限流或鎖章時，改從網頁讀取",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -268,9 +268,9 @@ fun NetworkToolboxScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("智慧防汙染 DNS（IPv4 優先 + DoH）")
+                    Text("防汙染 DNS（IPv4 優先＋DoH）")
                     Text(
-                        "直连时通过 DNSPod/阿里 DoH 解析并优先 IPv4，减少 5G 长时间转圈",
+                        "直接連線時走 DNSPod／阿里 DoH 並優先用 IPv4，減少 5G 一直轉圈",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -285,7 +285,7 @@ fun NetworkToolboxScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Text("略過 HTTPS 憑證驗證（不安全）")
                     Text(
-                        "仅在开代理仍报 CertPathValidatorException 时开启",
+                        "只在開了代理仍出現 CertPathValidatorException 時才開",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -294,7 +294,7 @@ fun NetworkToolboxScreen(
             }
 
             HorizontalDivider()
-            Text("內建代理配置", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("代理設定", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ProxyMode.entries.forEach { mode ->
                     FilterChip(
@@ -316,7 +316,7 @@ fun NetworkToolboxScreen(
                     OutlinedTextField(
                         value = proxyPortText,
                         onValueChange = { proxyPortText = it.filter(Char::isDigit) },
-                        label = { Text("埠") },
+                        label = { Text("連接埠") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(0.8f),
@@ -343,7 +343,7 @@ fun NetworkToolboxScreen(
                     },
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("儲存並生效")
+                    Text("儲存")
                 }
                 OutlinedButton(
                     onClick = { viewModel.runSpeedTest(apiHost) },
@@ -356,14 +356,14 @@ fun NetworkToolboxScreen(
                         Icon(Icons.Rounded.Speed, contentDescription = null, modifier = Modifier.size(18.dp))
                     }
                     Spacer(Modifier.width(6.dp))
-                    Text("一鍵節點測速")
+                    Text("節點測速")
                 }
             }
 
             if (uiState.testResults.isNotEmpty()) {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("節點測速結果", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("測速結果", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         uiState.testResults.forEach { res ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -373,7 +373,7 @@ fun NetworkToolboxScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(res.host, style = MaterialTheme.typography.bodyMedium)
                                     Text(
-                                        text = if (res.reachable) "可用 · HTTP ${res.statusCode} · ${res.latencyMs}ms" else "不可达 · ${res.error}",
+                                        text = if (res.reachable) "可用　HTTP ${res.statusCode}　${res.latencyMs}ms" else "連不上　${res.error}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (res.reachable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                                     )

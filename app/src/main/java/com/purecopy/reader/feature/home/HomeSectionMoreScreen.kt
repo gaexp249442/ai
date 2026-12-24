@@ -1,10 +1,7 @@
 package com.purecopy.reader.feature.home
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -13,7 +10,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,15 +22,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.purecopy.reader.core.ui.components.CoverGrid
 import com.purecopy.reader.core.ui.components.EmptyStateView
 import com.purecopy.reader.core.ui.components.ErrorRetryView
-import com.purecopy.reader.core.ui.components.LoadingBox
+import com.purecopy.reader.core.ui.components.LoadingCovers
+import com.purecopy.reader.core.ui.components.LoadingMoreRow
 import com.purecopy.reader.core.ui.components.WorkGridCard
 import com.purecopy.reader.domain.model.ContentType
 import com.purecopy.reader.domain.model.WorkSummary
@@ -100,7 +96,7 @@ class HomeSectionMoreViewModel @Inject constructor(
                         it.copy(
                             isLoading = false,
                             isLoadingMore = false,
-                            error = err.localizedMessage ?: "加载更多内容失败",
+                            error = err.localizedMessage ?: "載入更多時失敗",
                         )
                     }
                 }
@@ -148,7 +144,7 @@ fun HomeSectionMoreScreen(
         },
     ) { innerPadding ->
         when {
-            state.isLoading -> LoadingBox(Modifier.padding(innerPadding))
+            state.isLoading -> LoadingCovers(Modifier.padding(innerPadding))
             state.error != null && state.items.isEmpty() -> {
                 ErrorRetryView(
                     message = state.error!!,
@@ -156,14 +152,14 @@ fun HomeSectionMoreScreen(
                     modifier = Modifier.padding(innerPadding),
                 )
             }
-            state.items.isEmpty() -> EmptyStateView("暂无更多内容", modifier = Modifier.padding(innerPadding))
+            state.items.isEmpty() -> EmptyStateView("沒有更多了", modifier = Modifier.padding(innerPadding))
             else -> {
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 94.dp),
+                    columns = GridCells.Adaptive(minSize = CoverGrid.MinCell),
                     state = gridState,
-                    contentPadding = PaddingValues(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = CoverGrid.Padding,
+                    horizontalArrangement = Arrangement.spacedBy(CoverGrid.Spacing),
+                    verticalArrangement = Arrangement.spacedBy(CoverGrid.Spacing),
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
@@ -176,14 +172,7 @@ fun HomeSectionMoreScreen(
                     }
                     if (state.isLoadingMore) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                CircularProgressIndicator()
-                            }
+                            LoadingMoreRow()
                         }
                     }
                 }

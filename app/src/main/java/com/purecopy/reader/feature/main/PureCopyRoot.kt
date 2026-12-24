@@ -1,5 +1,8 @@
 package com.purecopy.reader.feature.main
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -10,8 +13,10 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -91,6 +96,16 @@ fun PureCopyRoot() {
         currentDestination?.hasRoute(tab.route::class) == true
     }
 
+    fun openTab(route: Any) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
     fun openDetail(type: ContentType, pathWord: String) {
         navController.navigate(DetailRoute(type.name, pathWord))
     }
@@ -110,17 +125,14 @@ fun PureCopyRoot() {
                         val selected = currentDestination?.hasRoute(tab.route::class) == true
                         NavigationBarItem(
                             selected = selected,
-                            onClick = {
-                                navController.navigate(tab.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
+                            onClick = { openTab(tab.route) },
+                            icon = { Icon(tab.icon, contentDescription = null) },
                             label = { Text(tab.label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                            ),
                         )
                     }
                 }
@@ -135,6 +147,9 @@ fun PureCopyRoot() {
             NavHost(
                 navController = navController,
                 startDestination = HomeRoute,
+                // 預設的 0.7 秒淡入太拖，換頁改快
+                enterTransition = { fadeIn(tween(160)) },
+                exitTransition = { fadeOut(tween(120)) },
             ) {
                 composable<HomeRoute> {
                     HomeScreen(
@@ -159,7 +174,11 @@ fun PureCopyRoot() {
                     RankScreen(onOpenDetail = ::openDetail)
                 }
                 composable<BookshelfRoute> {
-                    BookshelfScreen(onOpenDetail = ::openDetail)
+                    BookshelfScreen(
+                        onOpenDetail = ::openDetail,
+                        onOpenReader = ::openReader,
+                        onFindBooks = { openTab(HomeRoute) },
+                    )
                 }
                 composable<ProfileRoute> {
                     ProfileScreen(

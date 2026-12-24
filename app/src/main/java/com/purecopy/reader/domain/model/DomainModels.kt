@@ -11,15 +11,15 @@ enum class ContentType {
 @Serializable
 enum class RankDateType(val apiValue: String, val label: String) {
     DAY("day", "日榜"),
-    WEEK("week", "周榜"),
+    WEEK("week", "週榜"),
     MONTH("month", "月榜"),
-    TOTAL("total", "总榜"),
+    TOTAL("total", "總榜"),
 }
 
 @Serializable
 enum class AudienceType(val apiValue: String, val label: String) {
-    MALE("male", "男频"),
-    FEMALE("female", "女频"),
+    MALE("male", "男性向"),
+    FEMALE("female", "女性向"),
 }
 
 @Serializable
@@ -64,14 +64,14 @@ data class FilterOptions(
     val themes: List<TagItem> = emptyList(),
     val regions: List<TagItem> = listOf(
         TagItem("全部", ""),
-        TagItem("已完结", "finish"),
-        TagItem("韩漫", "korea"),
+        TagItem("已完結", "finish"),
+        TagItem("韓漫", "korea"),
         TagItem("美漫", "west"),
     ),
     val orderings: List<TagItem> = listOf(
-        TagItem("最热门", "-popular"),
+        TagItem("最熱門", "-popular"),
         TagItem("最新更新", "-datetime_updated"),
-        TagItem("热度升序", "popular"),
+        TagItem("冷門優先", "popular"),
     ),
 )
 
@@ -116,7 +116,7 @@ data class WorkDetail(
     val updatedAt: String = "",
     val lastChapterName: String? = null,
     val lastChapterId: String? = null,
-    val groups: List<ChapterGroupMeta> = listOf(ChapterGroupMeta("default", "默认")),
+    val groups: List<ChapterGroupMeta> = listOf(ChapterGroupMeta("default", "預設")),
     val isLocked: Boolean = false,
 )
 

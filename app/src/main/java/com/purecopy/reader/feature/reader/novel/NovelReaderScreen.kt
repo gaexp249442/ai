@@ -1,7 +1,5 @@
 package com.purecopy.reader.feature.reader.novel
 
-import com.purecopy.reader.core.text.ConversionMode
-
 import android.graphics.Typeface
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -12,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +20,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -35,8 +37,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
@@ -48,7 +52,6 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -57,7 +60,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -74,9 +76,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -85,6 +90,9 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,16 +108,19 @@ import com.purecopy.reader.core.datastore.AppPreferencesRepository
 import com.purecopy.reader.core.datastore.AppSettings
 import com.purecopy.reader.core.datastore.NovelPageMode
 import com.purecopy.reader.core.datastore.NovelThemePreset
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
+import com.purecopy.reader.core.text.ConversionMenu
+import com.purecopy.reader.core.text.ConversionMode
+import com.purecopy.reader.core.text.Traditional
 import com.purecopy.reader.core.ui.components.EmptyStateView
 import com.purecopy.reader.core.ui.components.ErrorRetryView
 import com.purecopy.reader.core.ui.components.LoadingBox
+import com.purecopy.reader.core.ui.theme.SystemBarIcons
 import com.purecopy.reader.data.repository.LibraryRepository
 import com.purecopy.reader.domain.model.ContentType
 import com.purecopy.reader.domain.model.NovelBlock
 import com.purecopy.reader.domain.model.NovelChapterContent
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -118,6 +129,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 import kotlin.math.abs
@@ -170,7 +182,7 @@ class NovelReaderViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            error = err.localizedMessage ?: "加载轻小说章节失败",
+                            error = err.localizedMessage ?: "小說載入失敗",
                         )
                     }
                 }
@@ -257,6 +269,15 @@ fun NovelReaderScreen(
     var showTypographySheet by remember { mutableStateOf(false) }
     var showTocSheet by remember { mutableStateOf(false) }
     var zoomedIllustration by remember { mutableStateOf<Any?>(null) }
+    var jumpToBlock by remember { mutableStateOf<Int?>(null) }
+    val keyFocus = remember { FocusRequester() }
+
+    // 音量鍵翻頁要有焦點才收得到；選單關掉後把焦點拿回來
+    LaunchedEffect(showTypographySheet, showTocSheet, zoomedIllustration) {
+        if (!showTypographySheet && !showTocSheet && zoomedIllustration == null) {
+            runCatching { keyFocus.requestFocus() }
+        }
+    }
 
     val fontPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
@@ -276,6 +297,7 @@ fun NovelReaderScreen(
 
     val bgColor = Color(settings.novelTheme.backgroundHex)
     val textColor = Color(settings.novelTheme.textHex)
+    SystemBarIcons(light = if (showControls) MaterialTheme.colorScheme.surface.luminance() < 0.5f else bgColor.luminance() < 0.5f)
     val fontFamily = remember(settings.novelUseSerifFont, settings.novelCustomFontPath) {
         val customFile = settings.novelCustomFontPath.takeIf { it.isNotBlank() }?.let { File(it) }
         if (customFile != null && customFile.exists()) {
@@ -295,12 +317,16 @@ fun NovelReaderScreen(
     LaunchedEffect(rawContent, bodyMode) {
         val blocks = rawContent?.blocks.orEmpty()
         rendered.value = if (bodyMode == ConversionMode.ORIGINAL) blocks else
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            withContext(Dispatchers.Default) {
+                // 先看整卷本來是簡體還是繁體，台版掃校的書就不會被二次轉換弄壞
+                val fromTraditional = blocks.sumOf { b ->
+                    if (b is NovelBlock.Paragraph) Traditional.score(b.text) else 0
+                } < 0
                 blocks.map { b ->
                     when (b) {
-                        is NovelBlock.Heading -> b.copy(title = bodyMode.convert(b.title))
-                        is NovelBlock.Paragraph -> b.copy(text = bodyMode.convert(b.text))
-                        is NovelBlock.Illustration -> b.copy(caption = bodyMode.convert(b.caption))
+                        is NovelBlock.Heading -> b.copy(title = bodyMode.convert(b.title, fromTraditional))
+                        is NovelBlock.Paragraph -> b.copy(text = bodyMode.convert(b.text, fromTraditional))
+                        is NovelBlock.Illustration -> b.copy(caption = bodyMode.convert(b.caption, fromTraditional))
                     }
                 }
             }
@@ -313,13 +339,17 @@ fun NovelReaderScreen(
             .background(bgColor),
     ) {
         val vpWidthDp = maxWidth.value
-        val vpHeightDp = maxHeight.value
+        // 扣掉狀態列與導覽列，最後一行才不會被切掉
+        val bars = WindowInsets.systemBars.asPaddingValues()
+        val vpHeightDp = (maxHeight - bars.calculateTopPadding() - bars.calculateBottomPadding()).value
+        // 手機把字放大時，版面也要跟著算
+        val fontSizeDp = with(LocalDensity.current) { settings.novelFontSizeSp.sp.toDp().value }
 
         val pages = remember(
             displayedBlocks,
             vpWidthDp,
             vpHeightDp,
-            settings.novelFontSizeSp,
+            fontSizeDp,
             settings.novelLineHeightMultiplier,
             settings.novelParagraphSpacingDp,
             settings.novelHorizontalPaddingDp,
@@ -328,7 +358,7 @@ fun NovelReaderScreen(
                 blocks = displayedBlocks,
                 viewportWidthDp = vpWidthDp,
                 viewportHeightDp = vpHeightDp,
-                fontSizeSp = settings.novelFontSizeSp,
+                fontSizeSp = fontSizeDp,
                 lineHeightMultiplier = settings.novelLineHeightMultiplier,
                 paragraphSpacingDp = settings.novelParagraphSpacingDp,
                 horizontalPaddingDp = settings.novelHorizontalPaddingDp,
@@ -345,6 +375,31 @@ fun NovelReaderScreen(
                 pagerState.scrollToPage(target)
                 currentPageIdx = target
             }
+        }
+
+        // 捲動模式：開書時回到上次的位置，之後邊讀邊記
+        LaunchedEffect(displayedBlocks, settings.novelPageMode) {
+            if (settings.novelPageMode != NovelPageMode.SCROLL || displayedBlocks.isEmpty()) return@LaunchedEffect
+            val resume = displayedBlocks.indexOfLast { (it.offset ?: Int.MAX_VALUE) <= state.charOffset }
+            scrollState.scrollToItem(resume.coerceAtLeast(0))
+            snapshotFlow { scrollState.firstVisibleItemIndex }
+                .distinctUntilChanged()
+                .collect { index ->
+                    displayedBlocks.drop(index).firstNotNullOfOrNull { it.offset }?.let(viewModel::onCharOffsetChanged)
+                }
+        }
+
+        // 從卷內目錄跳過來
+        LaunchedEffect(jumpToBlock) {
+            val index = jumpToBlock ?: return@LaunchedEffect
+            if (settings.novelPageMode == NovelPageMode.SCROLL) {
+                scrollState.scrollToItem(index.coerceIn(0, (displayedBlocks.size - 1).coerceAtLeast(0)))
+            } else {
+                val heading = displayedBlocks.getOrNull(index)
+                val page = pages.indexOfFirst { p -> p.blocks.any { it === heading } }
+                if (page >= 0) pagerState.scrollToPage(page)
+            }
+            jumpToBlock = null
         }
 
         LaunchedEffect(pagerState, pages) {
@@ -391,7 +446,9 @@ fun NovelReaderScreen(
                     } else {
                         false
                     }
-                },
+                }
+                .focusRequester(keyFocus)
+                .focusable(),
         ) {
             when {
                 state.isLoading || (rawContent != null && rendered.value == null) -> LoadingBox()
@@ -403,12 +460,12 @@ fun NovelReaderScreen(
                 }
                 rawContent != null && rawContent.isLocked -> {
                     EmptyStateView(
-                        title = "该卷暂被拷贝服务端锁定",
-                        subtitle = "请尝试登录拷贝漫画账号、切换大陆/海外线路或开启网络工具箱中的 WebView 兜底解析",
+                        title = "這一卷被拷貝漫畫鎖住了",
+                        subtitle = "可以試試登入拷貝漫畫帳號、切換線路，或到「網路工具箱」打開網頁備援讀取",
                     )
                 }
                 rawContent != null && displayedBlocks.isEmpty() -> {
-                    EmptyStateView("该卷暂无可显示的正文内容")
+                    EmptyStateView("這一卷沒有可以顯示的內文")
                 }
                 rawContent != null -> {
                     if (settings.novelPageMode == NovelPageMode.SCROLL) {
@@ -429,7 +486,7 @@ fun NovelReaderScreen(
                         ) {
                             items(displayedBlocks) { block ->
                                 NovelBlockView(
-                                    block = block,
+                                    block = if (block is NovelBlock.Paragraph) block.copy(text = "　　${block.text}") else block,
                                     textColor = textColor,
                                     fontFamily = fontFamily,
                                     fontSizeSp = settings.novelFontSizeSp,
@@ -480,7 +537,7 @@ fun NovelReaderScreen(
                                     .background(bgColor)
                                     .statusBarsPadding()
                                     .navigationBarsPadding()
-                                    .pointerInput(pageIndex) {
+                                    .pointerInput(pageIndex, pages.size) {
                                         detectTapGestures(
                                             onTap = { tap ->
                                                 val w = size.width.toFloat().coerceAtLeast(1f)
@@ -555,7 +612,7 @@ fun NovelReaderScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
                         .statusBarsPadding()
                         .padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -575,11 +632,11 @@ fun NovelReaderScreen(
                     }
                     if (!rawContent?.sectionTitles.isNullOrEmpty()) {
                         IconButton(onClick = { showTocSheet = true }) {
-                            Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, contentDescription = "卷内目录")
+                            Icon(Icons.AutoMirrored.Rounded.FormatListBulleted, contentDescription = "卷內目錄")
                         }
                     }
                     IconButton(onClick = { showTypographySheet = true }) {
-                        Icon(Icons.Rounded.Settings, contentDescription = "排版设置")
+                        Icon(Icons.Rounded.Settings, contentDescription = "排版設定")
                     }
                 }
             }
@@ -594,7 +651,7 @@ fun NovelReaderScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
                         .navigationBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                 ) {
@@ -625,7 +682,7 @@ fun NovelReaderScreen(
                             Text("上一卷")
                         }
                         TextButton(onClick = { showTypographySheet = true }) {
-                            Text("排版 / 主題")
+                            Text("排版與主題")
                         }
                         TextButton(onClick = viewModel::goNextVolume, enabled = rawContent?.nextVolumeId != null) {
                             Text("下一卷")
@@ -640,8 +697,8 @@ fun NovelReaderScreen(
     if (showTocSheet && rawContent != null) {
         ModalBottomSheet(onDismissRequest = { showTocSheet = false }) {
             Text(
-                text = "卷内小节目录",
-                style = MaterialTheme.typography.titleMedium,
+                text = "卷內目錄",
+                style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
             )
             LazyColumn(modifier = Modifier.fillMaxWidth().height(360.dp)) {
@@ -650,17 +707,10 @@ fun NovelReaderScreen(
                         headlineContent = { Text(settings.bodyMode.convert(secTitle)) },
                         modifier = Modifier.clickable {
                             showTocSheet = false
-                            val targetBlock = displayedBlocks.getOrNull(blockIdx)
-                            val offset = when (targetBlock) {
-                                is NovelBlock.Paragraph -> targetBlock.charOffset
-                                is NovelBlock.Illustration -> targetBlock.charOffset
-                                else -> displayedBlocks.drop(blockIdx)
-                                    .firstNotNullOfOrNull { (it as? NovelBlock.Paragraph)?.charOffset } ?: 0
-                            }
-                            viewModel.onCharOffsetChanged(offset)
+                            showControls = false
+                            jumpToBlock = blockIdx
                         },
                     )
-                    HorizontalDivider()
                 }
             }
         }
@@ -675,7 +725,7 @@ fun NovelReaderScreen(
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("輕小說排版設定", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("排版與主題", style = MaterialTheme.typography.titleLarge)
 
                 // Theme presets
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -689,14 +739,22 @@ fun NovelReaderScreen(
                                 width = if (selected) 2.5.dp else 1.dp,
                                 color = if (selected) MaterialTheme.colorScheme.primary else Color.Gray.copy(alpha = 0.4f),
                             ),
-                            modifier = Modifier.size(44.dp),
+                            modifier = Modifier
+                                .size(48.dp)
+                                .semantics { contentDescription = preset.label },
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Text("Aa", color = Color(preset.textHex), style = MaterialTheme.typography.labelMedium)
+                                Text("文", color = Color(preset.textHex), style = MaterialTheme.typography.titleMedium)
                             }
                         }
                     }
                 }
+
+                Text(
+                    text = "目前是「${settings.novelTheme.label}」",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
 
                 // Page mode
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -711,7 +769,7 @@ fun NovelReaderScreen(
 
                 // Font size
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("字號 ${settings.novelFontSizeSp.toInt()}sp", modifier = Modifier.width(84.dp))
+                    Text("字級 ${settings.novelFontSizeSp.toInt()}sp", modifier = Modifier.width(84.dp))
                     Slider(
                         value = settings.novelFontSizeSp,
                         onValueChange = { viewModel.updateNovelSettings(fontSizeSp = it) },
@@ -750,17 +808,17 @@ fun NovelReaderScreen(
                     FilterChip(
                         selected = !settings.novelUseSerifFont && settings.novelCustomFontPath.isBlank(),
                         onClick = { viewModel.updateNovelSettings(useSerifFont = false, customFontPath = "") },
-                        label = { Text("預設黑體") },
+                        label = { Text("黑體") },
                     )
                     FilterChip(
                         selected = settings.novelUseSerifFont && settings.novelCustomFontPath.isBlank(),
                         onClick = { viewModel.updateNovelSettings(useSerifFont = true, customFontPath = "") },
-                        label = { Text("典雅宋體") },
+                        label = { Text("明體") },
                     )
                     OutlinedButton(onClick = { fontPicker.launch(arrayOf("font/*", "application/octet-stream", "*/*")) }) {
                         Icon(Icons.Rounded.FontDownload, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("匯入 TTF")
+                        Text("匯入字型")
                     }
                 }
 
@@ -769,8 +827,8 @@ fun NovelReaderScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("正文轉換")
-                    com.purecopy.reader.core.text.ConversionMenu(settings.bodyMode) {
+                    Text("簡轉繁")
+                    ConversionMenu(settings.bodyMode) {
                         viewModel.updateNovelSettings(convertT2S = it)
                     }
                 }
@@ -787,6 +845,13 @@ fun NovelReaderScreen(
         )
     }
 }
+
+private val NovelBlock.offset: Int?
+    get() = when (this) {
+        is NovelBlock.Paragraph -> charOffset
+        is NovelBlock.Illustration -> charOffset
+        is NovelBlock.Heading -> null
+    }
 
 @Composable
 private fun NovelBlockView(
@@ -830,7 +895,7 @@ private fun NovelBlockView(
             ) {
                 AsyncImage(
                     model = model,
-                    contentDescription = block.caption.ifBlank { "轻小说插图" },
+                    contentDescription = block.caption.ifBlank { "小說插圖" },
                     contentScale = ContentScale.FillWidth,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -840,7 +905,7 @@ private fun NovelBlockView(
                 if (block.caption.isNotBlank()) {
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "${block.caption}（点击放大插图）",
+                        text = "${block.caption}（點一下放大）",
                         color = textColor.copy(alpha = 0.6f),
                         style = MaterialTheme.typography.labelSmall,
                     )
@@ -888,7 +953,7 @@ private fun ZoomableIllustrationDialog(
         ) {
             AsyncImage(
                 model = model,
-                contentDescription = "插图全屏预览",
+                contentDescription = "插圖全螢幕預覽",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize()
@@ -906,7 +971,7 @@ private fun ZoomableIllustrationDialog(
                     .statusBarsPadding()
                     .padding(12.dp),
             ) {
-                Icon(Icons.Rounded.Close, contentDescription = "关闭", tint = Color.White)
+                Icon(Icons.Rounded.Close, contentDescription = "關閉", tint = Color.White)
             }
         }
     }

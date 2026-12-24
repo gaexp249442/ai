@@ -27,9 +27,9 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 @Serializable
 enum class MangaReadMode(val label: String) {
-    WEBTOON("條漫直向捲動"),
-    LEFT_TO_RIGHT("左到右翻頁"),
-    RIGHT_TO_LEFT("日漫右到左"),
+    WEBTOON("直向捲動"),
+    LEFT_TO_RIGHT("左到右"),
+    RIGHT_TO_LEFT("右到左"),
 }
 
 @Serializable
@@ -45,24 +45,25 @@ enum class NovelThemePreset(
     val backgroundHex: Long,
     val textHex: Long,
 ) {
-    PAPER("純白紙張", 0xFFFFFFFF, 0xFF1F2329),
-    PARCHMENT("暖色羊皮", 0xFFF5ECD7, 0xFF3A2E20),
-    GREEN("護眼豆沙", 0xFFCDE8D1, 0xFF1E3323),
-    DARK("柔和暗夜", 0xFF1C1F24, 0xFFCFD6DF),
-    AMOLED("純黑省電", 0xFF000000, 0xFFB8C0CC),
+    DUSK("夕暮燈下", 0xFF241A15, 0xFFEAD8C4),
+    PAPER("白紙", 0xFFFFFFFF, 0xFF1F2329),
+    PARCHMENT("羊皮紙", 0xFFF5ECD7, 0xFF3A2E20),
+    GREEN("豆沙綠", 0xFFCDE8D1, 0xFF1E3323),
+    DARK("暗夜", 0xFF1C1F24, 0xFFCFD6DF),
+    AMOLED("純黑", 0xFF000000, 0xFFB8C0CC),
 }
 
 @Serializable
 enum class ProxyMode(val label: String) {
-    NONE("直连 / 系统代理"),
+    NONE("直接連線／系統代理"),
     HTTP("HTTP 代理"),
     SOCKS5("SOCKS5 代理"),
 }
 
 @Serializable
 data class AppSettings(
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColor: Boolean = true,
+    val themeMode: ThemeMode = ThemeMode.DARK,
+    val dynamicColor: Boolean = false,
     val titleMode: ConversionMode = ConversionMode.TAIWAN,
     val bodyMode: ConversionMode = ConversionMode.TAIWAN,
     // Network toolbox
@@ -86,7 +87,7 @@ data class AppSettings(
     val mangaShowStatusBar: Boolean = true,
     // Novel reader
     val novelPageMode: NovelPageMode = NovelPageMode.SLIDE,
-    val novelTheme: NovelThemePreset = NovelThemePreset.PARCHMENT,
+    val novelTheme: NovelThemePreset = NovelThemePreset.DUSK,
     val novelFontSizeSp: Float = 18f,
     val novelLineHeightMultiplier: Float = 1.65f,
     val novelParagraphSpacingDp: Float = 12f,
@@ -114,11 +115,9 @@ class AppPreferencesRepository @Inject constructor(
 ) {
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
-        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color_v2")
         val MODE_GLOBAL = stringPreferencesKey("conversion_GLOBAL")
-        val T2S_GLOBAL = booleanPreferencesKey("t2s_global")
         val MODE_NOVEL = stringPreferencesKey("conversion_NOVEL")
-        val T2S_NOVEL = booleanPreferencesKey("t2s_novel")
         val API_HOST = stringPreferencesKey("api_host")
         val WEB_HOST = stringPreferencesKey("web_host")
         val CDN_REGION = intPreferencesKey("cdn_region")
@@ -161,10 +160,10 @@ class AppPreferencesRepository @Inject constructor(
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
         AppSettings(
-            themeMode = p[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
-            dynamicColor = p[Keys.DYNAMIC_COLOR] ?: true,
-            titleMode = ConversionMode.read(p[Keys.MODE_GLOBAL], p[Keys.T2S_GLOBAL]),
-            bodyMode = ConversionMode.read(p[Keys.MODE_NOVEL], p[Keys.T2S_NOVEL]),
+            themeMode = p[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.DARK,
+            dynamicColor = p[Keys.DYNAMIC_COLOR] ?: false,
+            titleMode = ConversionMode.read(p[Keys.MODE_GLOBAL]),
+            bodyMode = ConversionMode.read(p[Keys.MODE_NOVEL]),
             apiHost = p[Keys.API_HOST]
                 ?.takeIf { it.isNotBlank() && it !in com.purecopy.reader.core.network.CopyMangaDefaults.DEAD_LEGACY_HOSTS }
                 ?: com.purecopy.reader.core.network.CopyMangaDefaults.DEFAULT_API_HOST,
@@ -189,7 +188,7 @@ class AppPreferencesRepository @Inject constructor(
             mangaKeepScreenOn = p[Keys.MANGA_SCREEN_ON] ?: true,
             mangaShowStatusBar = p[Keys.MANGA_STATUS_BAR] ?: true,
             novelPageMode = p[Keys.NOVEL_PAGE_MODE]?.let { runCatching { NovelPageMode.valueOf(it) }.getOrNull() } ?: NovelPageMode.SLIDE,
-            novelTheme = p[Keys.NOVEL_THEME]?.let { runCatching { NovelThemePreset.valueOf(it) }.getOrNull() } ?: NovelThemePreset.PARCHMENT,
+            novelTheme = p[Keys.NOVEL_THEME]?.let { runCatching { NovelThemePreset.valueOf(it) }.getOrNull() } ?: NovelThemePreset.DUSK,
             novelFontSizeSp = p[Keys.NOVEL_FONT_SIZE] ?: 18f,
             novelLineHeightMultiplier = p[Keys.NOVEL_LINE_HEIGHT] ?: 1.65f,
             novelParagraphSpacingDp = p[Keys.NOVEL_PARA_SPACING] ?: 12f,

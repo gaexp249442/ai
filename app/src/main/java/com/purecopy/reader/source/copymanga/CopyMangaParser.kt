@@ -50,10 +50,10 @@ object CopyMangaParser {
         if (code != 200) {
             val msg = root.str("message")
                 .ifBlank { root.obj("results")?.str("detail").orEmpty() }
-                .ifBlank { "接口返回错误 (code=$code)" }
-            throw CopyApiException(code, msg)
+                .ifBlank { "伺服器回傳錯誤 (code=$code)" }
+            throw CopyApiException(code, ConversionMode.TAIWAN.convert(msg))
         }
-        return root.obj("results") ?: throw CopyApiException(code, "接口返回空 results")
+        return root.obj("results") ?: throw CopyApiException(code, "伺服器沒有回傳資料")
     }
 
     fun parseMangaHome(results: JsonObject, t2s: ConversionMode): HomeFeed {
@@ -85,11 +85,11 @@ object CopyMangaParser {
             }
         }
 
-        addSection("manga_recs", "推荐", "recComics", nestedKey = "comic")
-        addSection("manga_popular", "热门更新", "hotComics", nestedKey = "comic")
+        addSection("manga_recs", "推薦", "recComics", nestedKey = "comic")
+        addSection("manga_popular", "熱門更新", "hotComics", nestedKey = "comic")
         addSection("manga_newest", "最新更新", "newComics", nestedKey = "comic")
-        addSection("manga_finish", "完结佳作", "finishComics", nestedKey = "comic")
-        addSection("manga_rank", "日榜精选", "rankDayComics", nestedKey = "comic")
+        addSection("manga_finish", "完結佳作", "finishComics", nestedKey = "comic")
+        addSection("manga_rank", "日榜精選", "rankDayComics", nestedKey = "comic")
 
         return HomeFeed(banners = banners, sections = sections)
     }
@@ -204,7 +204,7 @@ object CopyMangaParser {
                 name = cv(gObj.str("name").ifBlank { key }, t2s),
                 count = gObj.int("count"),
             )
-        }?.takeIf { it.isNotEmpty() } ?: listOf(ChapterGroupMeta("default", "默认"))
+        }?.takeIf { it.isNotEmpty() } ?: listOf(ChapterGroupMeta("default", "預設"))
 
         val lastObj = comic.obj("last_chapter")
         return WorkDetail(
@@ -258,7 +258,7 @@ object CopyMangaParser {
             updatedAt = book.str("datetime_updated"),
             lastChapterId = lastObj?.str("id")?.ifBlank { null },
             lastChapterName = lastObj?.str("name")?.ifBlank { null }?.let { cv(it, t2s) },
-            groups = listOf(ChapterGroupMeta("volumes", "分卷目录")),
+            groups = listOf(ChapterGroupMeta("volumes", "分卷目錄")),
             isLocked = results.bool("is_lock"),
         )
     }

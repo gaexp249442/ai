@@ -81,7 +81,7 @@ class CopyMangaSource @Inject constructor(
 ) : ContentSource {
 
     override val sourceId: String = "copymanga"
-    override val displayName: String = "拷贝漫画"
+    override val displayName: String = "拷貝漫畫"
 
     private val filterCache = TtlCache<String, FilterOptions>(30 * 60 * 1000L, 16)
     private val detailCache = TtlCache<String, WorkDetail>(5 * 60 * 1000L, 128)
@@ -150,7 +150,7 @@ class CopyMangaSource @Inject constructor(
             val start = System.nanoTime()
             try {
                 val urlBuilder = "https://$host$path".toHttpUrlOrNull()?.newBuilder()
-                    ?: throw IOException("无效域名: $host")
+                    ?: throw IOException("網域無效：$host")
                 if (addDefaultPlatform && !params.containsKey("platform")) {
                     urlBuilder.addQueryParameter("platform", "3")
                 }
@@ -164,10 +164,10 @@ class CopyMangaSource @Inject constructor(
                 val body = client.newCall(reqBuilder.build()).execute().use { resp ->
                     val str = resp.body?.string().orEmpty()
                     if (!resp.isSuccessful && str.trimStart().startsWith("<")) {
-                        throw IOException("节点 $host 维护或限流 (HTTP ${resp.code})")
+                        throw IOException("節點 $host 維護中或被限流 (HTTP ${resp.code})")
                     }
                     if (str.isBlank()) {
-                        throw IOException("节点 $host 无响应 (HTTP ${resp.code})")
+                        throw IOException("節點 $host 沒有回應 (HTTP ${resp.code})")
                     }
                     str
                 }
@@ -194,11 +194,11 @@ class CopyMangaSource @Inject constructor(
         return when {
             raw.contains("CertPathValidatorException", ignoreCase = true) ||
                 raw.contains("SSL", ignoreCase = true) ->
-                "HTTPS 证书校验失败，请到「我的 -> 网络工具箱」一键测速或开启「允许代理/自签证书」"
+                "HTTPS 憑證驗證失敗，請到「我的」>「網路工具箱」測速換節點"
             raw.contains("timeout", ignoreCase = true) || raw.contains("reset", ignoreCase = true) ->
-                "网络超时或连接重置（$raw），可重试或到「我的 -> 网络工具箱」一键测速"
-            raw.isNotBlank() -> "网络请求失败：$raw"
-            else -> "所有节点均不可达，请检查网络后重试"
+                "連線逾時或中斷（$raw），請重試，或到「我的」>「網路工具箱」測速換節點"
+            raw.isNotBlank() -> "連線失敗：$raw"
+            else -> "所有節點都連不上，請檢查網路後重試"
         }
     }
 
@@ -206,9 +206,9 @@ class CopyMangaSource @Inject constructor(
         val req = Request.Builder().url(url).get().build()
         clientManager.contentClient.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) {
-                throw IOException("内容下载失败 (HTTP ${resp.code})")
+                throw IOException("內容下載失敗 (HTTP ${resp.code})")
             }
-            resp.body?.bytes() ?: throw IOException("响应内容为空")
+            resp.body?.bytes() ?: throw IOException("伺服器沒有回傳內容")
         }
     }
 
@@ -228,7 +228,7 @@ class CopyMangaSource @Inject constructor(
                 HomeFeed(
                     banners = pop.items.take(8),
                     sections = listOf(
-                        HomeSection("novel_popular", "人气推荐", pop.items),
+                        HomeSection("novel_popular", "人氣推薦", pop.items),
                         HomeSection("novel_latest", "最近更新", latest.items),
                     ),
                 )
@@ -288,13 +288,13 @@ class CopyMangaSource @Inject constructor(
         val finish = finishDef.await()
 
         val sections = buildList {
-            if (recs.isNotEmpty()) add(HomeSection("manga_recs", "推荐", recs))
+            if (recs.isNotEmpty()) add(HomeSection("manga_recs", "推薦", recs))
             if (newest.isNotEmpty()) add(HomeSection("manga_newest", "最新更新", newest))
-            if (popular.isNotEmpty()) add(HomeSection("manga_popular", "热门人气", popular))
-            if (finish.isNotEmpty()) add(HomeSection("manga_finish", "完结佳作", finish))
+            if (popular.isNotEmpty()) add(HomeSection("manga_popular", "熱門人氣", popular))
+            if (finish.isNotEmpty()) add(HomeSection("manga_finish", "完結佳作", finish))
         }
         if (sections.isEmpty()) {
-            throw IOException("首页加载超时，请重试或到「我的 -> 网络工具箱」一键测速")
+            throw IOException("首頁載入逾時，請重試，或到「我的」>「網路工具箱」測速換節點")
         }
 
         // Prefer real horizontal editorial banners from discoverIndex; pad with top recs if fewer than 3
@@ -383,7 +383,7 @@ class CopyMangaSource @Inject constructor(
                     themes = themes,
                     regions = listOf(TagItem("全部", "")),
                     orderings = listOf(
-                        TagItem("最热门", "-popular"),
+                        TagItem("最熱門", "-popular"),
                         TagItem("最新更新", "-datetime_updated"),
                     ),
                 )
@@ -558,7 +558,7 @@ class CopyMangaSource @Inject constructor(
             cover = cover,
             brief = t2s.convert(brief),
             authors = authors,
-            groups = listOf(ChapterGroupMeta("default", "默认")),
+            groups = listOf(ChapterGroupMeta("default", "預設")),
         )
     }
 
@@ -750,7 +750,7 @@ class CopyMangaSource @Inject constructor(
                 return res
             }
         }
-        throw IOException("获取漫画章节图片失败，请重试或在「网络工具箱」切换节点")
+        throw IOException("這一話的圖片讀不到，請重試，或到「網路工具箱」換節點")
     }
 
     private suspend fun fetchMangaChapterFromWeb(
@@ -760,9 +760,9 @@ class CopyMangaSource @Inject constructor(
     ): MangaChapterContent = withContext(Dispatchers.IO) {
         val html = fetchWebHtml("/comic/${encodePath(pathWord)}/chapter/${encodePath(chapterId)}")
         val cct = Regex("""var\s+cct\s*=\s*['"]([^'"]+)['"]""").find(html)?.groupValues?.getOrNull(1)
-            ?: throw IOException("网页缺少章节密钥 cct")
+            ?: throw IOException("網頁缺少章節金鑰 cct")
         val contentKey = Regex("""var\s+contentKey\s*=\s*['"]([^'"]+)['"]""").find(html)?.groupValues?.getOrNull(1)
-            ?: throw IOException("网页缺少章节密文 contentKey")
+            ?: throw IOException("網頁缺少章節內容 contentKey")
         val plain = CopyMangaDefaults.decryptCopyWebAes(contentKey, cct)
         val arr = CopyMangaParser.json.parseToJsonElement(plain).jsonArray
         val pages = arr.mapIndexedNotNull { idx, elem ->
@@ -802,7 +802,7 @@ class CopyMangaSource @Inject constructor(
                 lastErr = e
             }
         }
-        throw lastErr ?: IOException("无法访问拷贝网页端")
+        throw lastErr ?: IOException("連不上拷貝漫畫網頁版")
     }
 
     override suspend fun getNovelChapterContent(
@@ -903,7 +903,7 @@ class CopyMangaSource @Inject constructor(
             val raw = resp.body?.string().orEmpty()
             val results = CopyMangaParser.unwrapResults(raw)
             val token = (results["token"] as? JsonPrimitive)?.content.orEmpty()
-            if (token.isBlank()) throw CopyApiException(resp.code, "登录响应未包含 Token")
+            if (token.isBlank()) throw CopyApiException(resp.code, "登入成功但沒有拿到 Token")
             CopyUserProfile(
                 token = token,
                 userId = (results["user_id"] as? JsonPrimitive)?.content.orEmpty(),
@@ -933,7 +933,7 @@ class CopyMangaSource @Inject constructor(
             val raw = resp.body?.string().orEmpty()
             val results = CopyMangaParser.unwrapResults(raw)
             val token = (results["token"] as? JsonPrimitive)?.content.orEmpty()
-            if (token.isBlank()) throw CopyApiException(resp.code, "App 通道登录未返回 Token")
+            if (token.isBlank()) throw CopyApiException(resp.code, "App 通道登入沒有拿到 Token")
             CopyUserProfile(
                 token = token,
                 userId = (results["user_id"] as? JsonPrimitive)?.content.orEmpty(),
