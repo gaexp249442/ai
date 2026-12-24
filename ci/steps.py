@@ -2,6 +2,9 @@ def has(t): return t in dump()
 def launch():
     sh('monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1'); time.sleep(4)
 launch(); time.sleep(12)
+for i in range(4):
+    if not tap('等候'): break
+    time.sleep(8)
 shot('home'); swipe(); shot('home2')
 tap('書架'); shot('shelf-empty')
 tap('分類'); time.sleep(6); shot('category')
@@ -25,8 +28,10 @@ if tap('開始閱讀'):
     shot('novel-p4')
     sh('input','keyevent','25'); time.sleep(2); shot('novel-volkey')
     tapxy(540,1200); shot('novel-hud')
+    if tap('排版設定'):
+        shot('novel-settings'); tap('上下捲動'); back(); time.sleep(2); tapxy(540,1200); shot('novel-scroll'); swipe(); shot('novel-scroll2'); tapxy(540,1200); shot('novel-scroll-hud')
+        tap('排版設定'); tap('左右平移'); back(); time.sleep(2)
     if tap('卷內目錄'): shot('novel-toc'); back()
-    if tap('排版設定'): shot('novel-settings'); back()
     back()
     if has('排版與主題'): back()
 time.sleep(1); shot('after-novel')

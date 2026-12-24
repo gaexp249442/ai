@@ -1,6 +1,9 @@
 name: screenshots
 # 只拿已經編好的 APK 上模擬器截圖，不重編
 on:
+  workflow_run:
+    workflows: [build-apk]
+    types: [completed]
   push:
     branches: [copycopy-tw]
     paths: ['ci/**', '.github/workflows/shots.yml']

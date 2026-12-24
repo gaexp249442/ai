@@ -89,9 +89,9 @@ data class AppSettings(
     val novelPageMode: NovelPageMode = NovelPageMode.SLIDE,
     val novelTheme: NovelThemePreset = NovelThemePreset.DUSK,
     val novelFontSizeSp: Float = 18f,
-    val novelLineHeightMultiplier: Float = 1.65f,
-    val novelParagraphSpacingDp: Float = 12f,
-    val novelHorizontalPaddingDp: Float = 20f,
+    val novelLineHeightMultiplier: Float = 1.7f,
+    val novelParagraphSpacingDp: Float = 7f,
+    val novelHorizontalPaddingDp: Float = 22f,
     val novelUseSerifFont: Boolean = false,
     val novelCustomFontPath: String = "",
     val novelVolumeKeyTurn: Boolean = true,
@@ -140,9 +140,9 @@ class AppPreferencesRepository @Inject constructor(
         val NOVEL_PAGE_MODE = stringPreferencesKey("novel_page_mode")
         val NOVEL_THEME = stringPreferencesKey("novel_theme")
         val NOVEL_FONT_SIZE = floatPreferencesKey("novel_font_size")
-        val NOVEL_LINE_HEIGHT = floatPreferencesKey("novel_line_height")
-        val NOVEL_PARA_SPACING = floatPreferencesKey("novel_para_spacing")
-        val NOVEL_H_PADDING = floatPreferencesKey("novel_h_padding")
+        val NOVEL_LINE_HEIGHT = floatPreferencesKey("novel_line_height_v2")
+        val NOVEL_PARA_SPACING = floatPreferencesKey("novel_para_spacing_v2")
+        val NOVEL_H_PADDING = floatPreferencesKey("novel_h_padding_v2")
         val NOVEL_SERIF = booleanPreferencesKey("novel_serif")
         val NOVEL_CUSTOM_FONT = stringPreferencesKey("novel_custom_font")
         val NOVEL_VOL_KEY = booleanPreferencesKey("novel_vol_key")
@@ -190,9 +190,9 @@ class AppPreferencesRepository @Inject constructor(
             novelPageMode = p[Keys.NOVEL_PAGE_MODE]?.let { runCatching { NovelPageMode.valueOf(it) }.getOrNull() } ?: NovelPageMode.SLIDE,
             novelTheme = p[Keys.NOVEL_THEME]?.let { runCatching { NovelThemePreset.valueOf(it) }.getOrNull() } ?: NovelThemePreset.DUSK,
             novelFontSizeSp = p[Keys.NOVEL_FONT_SIZE] ?: 18f,
-            novelLineHeightMultiplier = p[Keys.NOVEL_LINE_HEIGHT] ?: 1.65f,
-            novelParagraphSpacingDp = p[Keys.NOVEL_PARA_SPACING] ?: 12f,
-            novelHorizontalPaddingDp = p[Keys.NOVEL_H_PADDING] ?: 20f,
+            novelLineHeightMultiplier = p[Keys.NOVEL_LINE_HEIGHT] ?: 1.7f,
+            novelParagraphSpacingDp = p[Keys.NOVEL_PARA_SPACING] ?: 7f,
+            novelHorizontalPaddingDp = p[Keys.NOVEL_H_PADDING] ?: 22f,
             novelUseSerifFont = p[Keys.NOVEL_SERIF] ?: false,
             novelCustomFontPath = p[Keys.NOVEL_CUSTOM_FONT] ?: "",
             novelVolumeKeyTurn = p[Keys.NOVEL_VOL_KEY] ?: true,
@@ -297,7 +297,7 @@ class AppPreferencesRepository @Inject constructor(
             it[Keys.NOVEL_THEME] = theme.name
             it[Keys.NOVEL_FONT_SIZE] = fontSizeSp.coerceIn(12f, 32f)
             it[Keys.NOVEL_LINE_HEIGHT] = lineHeight.coerceIn(1.2f, 2.4f)
-            it[Keys.NOVEL_PARA_SPACING] = paragraphSpacingDp.coerceIn(4f, 32f)
+            it[Keys.NOVEL_PARA_SPACING] = paragraphSpacingDp.coerceIn(0f, 32f)
             it[Keys.NOVEL_H_PADDING] = horizontalPaddingDp.coerceIn(8f, 40f)
             it[Keys.NOVEL_SERIF] = useSerifFont
             it[Keys.MODE_NOVEL] = convertT2S.name

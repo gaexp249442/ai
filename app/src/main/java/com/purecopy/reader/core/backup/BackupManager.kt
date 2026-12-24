@@ -35,7 +35,7 @@ data class BackupPreferencesSnapshot(
     val novelPageMode: NovelPageMode = NovelPageMode.SLIDE,
     val novelTheme: NovelThemePreset = NovelThemePreset.DUSK,
     val novelFontSizeSp: Float = 18f,
-    val novelLineHeightMultiplier: Float = 1.65f,
+    val novelLineHeightMultiplier: Float = 1.7f,
 )
 
 @Serializable

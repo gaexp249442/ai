@@ -1,5 +1,6 @@
 package com.purecopy.reader.feature.reader.novel
 
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -65,6 +67,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -91,12 +94,18 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -121,11 +130,13 @@ import com.purecopy.reader.domain.model.NovelBlock
 import com.purecopy.reader.domain.model.NovelChapterContent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -342,48 +353,77 @@ fun NovelReaderScreen(
         // 扣掉狀態列與導覽列，最後一行才不會被切掉
         val bars = WindowInsets.systemBars.asPaddingValues()
         val vpHeightDp = (maxHeight - bars.calculateTopPadding() - bars.calculateBottomPadding()).value
+        val density = LocalDensity.current
         // 手機把字放大時，版面也要跟著算
-        val fontSizeDp = with(LocalDensity.current) { settings.novelFontSizeSp.sp.toDp().value }
+        val fontSizeDp = with(density) { settings.novelFontSizeSp.sp.toDp().value }
+        // 頁首、頁尾和上下留白的高度
+        val chromeDp = with(density) { 32.sp.toDp().value } + PAGE_MARGIN_DP * 2 + PAGE_HEADER_GAP_DP + 2f
 
-        val pages = remember(
-            displayedBlocks,
+        val typeface = LocalFontFamilyResolver.current.resolve(fontFamily).value as? Typeface
+        val font = remember(typeface, settings.novelFontSizeSp, density) {
+            NovelFont(typeface, with(density) { settings.novelFontSizeSp.sp.toPx() }, density.density)
+        }
+        val layoutBlocks = remember(displayedBlocks, font) { displayedBlocks.map(font::polish) }
+        val contentWidthDp = remember(vpWidthDp, settings.novelHorizontalPaddingDp, font) {
+            NovelTypesetter.measureWidth(vpWidthDp - settings.novelHorizontalPaddingDp * 2f, font.em)
+        }
+
+        val scrolling = settings.novelPageMode == NovelPageMode.SCROLL
+        var pages by remember(rawContent?.volumeId) { mutableStateOf(emptyList<NovelPageSlice>()) }
+        LaunchedEffect(
+            layoutBlocks,
             vpWidthDp,
             vpHeightDp,
-            fontSizeDp,
+            chromeDp,
+            scrolling,
             settings.novelLineHeightMultiplier,
             settings.novelParagraphSpacingDp,
             settings.novelHorizontalPaddingDp,
         ) {
-            NovelPaginator.paginate(
-                blocks = displayedBlocks,
-                viewportWidthDp = vpWidthDp,
-                viewportHeightDp = vpHeightDp,
-                fontSizeSp = fontSizeDp,
-                lineHeightMultiplier = settings.novelLineHeightMultiplier,
-                paragraphSpacingDp = settings.novelParagraphSpacingDp,
-                horizontalPaddingDp = settings.novelHorizontalPaddingDp,
-            )
+            if (scrolling || layoutBlocks.isEmpty()) return@LaunchedEffect
+            pages = withContext(Dispatchers.Default) {
+                NovelPaginator.paginate(
+                    blocks = layoutBlocks,
+                    viewportWidthDp = vpWidthDp,
+                    viewportHeightDp = vpHeightDp,
+                    fontSizeSp = fontSizeDp,
+                    lineHeightMultiplier = settings.novelLineHeightMultiplier,
+                    paragraphSpacingDp = settings.novelParagraphSpacingDp,
+                    horizontalPaddingDp = settings.novelHorizontalPaddingDp,
+                    chromeHeightDp = chromeDp,
+                    checkCancelled = { ensureActive() },
+                    charWidths = font,
+                )
+            }
         }
 
         val pagerState = rememberPagerState(pageCount = { pages.size.coerceAtLeast(1) })
         val scrollState = rememberLazyListState()
         var currentPageIdx by remember { mutableIntStateOf(0) }
 
-        LaunchedEffect(pages, rawContent?.volumeId) {
-            if (pages.isNotEmpty() && settings.novelPageMode != NovelPageMode.SCROLL) {
-                val target = NovelPaginator.findPageIndexForOffset(pages, state.charOffset)
-                pagerState.scrollToPage(target)
-                currentPageIdx = target
-            }
+        // 翻頁模式：先回到讀到的那一頁，之後才開始記進度
+        LaunchedEffect(pages, scrolling) {
+            if (scrolling || pages.isEmpty()) return@LaunchedEffect
+            val target = NovelPaginator.findPageIndexForOffset(pages, state.charOffset)
+            pagerState.scrollToPage(target)
+            currentPageIdx = target
+            snapshotFlow { pagerState.currentPage }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { pageIdx ->
+                    currentPageIdx = pageIdx
+                    pages.getOrNull(pageIdx)?.let { viewModel.onCharOffsetChanged(it.startCharOffset) }
+                }
         }
 
         // 捲動模式：開書時回到上次的位置，之後邊讀邊記
-        LaunchedEffect(displayedBlocks, settings.novelPageMode) {
-            if (settings.novelPageMode != NovelPageMode.SCROLL || displayedBlocks.isEmpty()) return@LaunchedEffect
+        LaunchedEffect(displayedBlocks, scrolling) {
+            if (!scrolling || displayedBlocks.isEmpty()) return@LaunchedEffect
             val resume = displayedBlocks.indexOfLast { (it.offset ?: Int.MAX_VALUE) <= state.charOffset }
             scrollState.scrollToItem(resume.coerceAtLeast(0))
             snapshotFlow { scrollState.firstVisibleItemIndex }
                 .distinctUntilChanged()
+                .drop(1)
                 .collect { index ->
                     displayedBlocks.drop(index).firstNotNullOfOrNull { it.offset }?.let(viewModel::onCharOffsetChanged)
                 }
@@ -392,28 +432,18 @@ fun NovelReaderScreen(
         // 從卷內目錄跳過來
         LaunchedEffect(jumpToBlock) {
             val index = jumpToBlock ?: return@LaunchedEffect
-            if (settings.novelPageMode == NovelPageMode.SCROLL) {
+            if (scrolling) {
                 scrollState.scrollToItem(index.coerceIn(0, (displayedBlocks.size - 1).coerceAtLeast(0)))
             } else {
-                val heading = displayedBlocks.getOrNull(index)
-                val page = pages.indexOfFirst { p -> p.blocks.any { it === heading } }
+                val heading = layoutBlocks.getOrNull(index)
+                val page = pages.indexOfFirst { p -> p.items.any { it.block === heading } }
                 if (page >= 0) pagerState.scrollToPage(page)
             }
             jumpToBlock = null
         }
 
-        LaunchedEffect(pagerState, pages) {
-            if (settings.novelPageMode == NovelPageMode.SCROLL) return@LaunchedEffect
-            snapshotFlow { pagerState.currentPage }
-                .distinctUntilChanged()
-                .collect { pageIdx ->
-                    currentPageIdx = pageIdx
-                    pages.getOrNull(pageIdx)?.let { viewModel.onCharOffsetChanged(it.startCharOffset) }
-                }
-        }
-
         fun stepPage(delta: Int) {
-            if (settings.novelPageMode == NovelPageMode.SCROLL) {
+            if (scrolling) {
                 val target = (scrollState.firstVisibleItemIndex + delta * 3)
                     .coerceIn(0, (displayedBlocks.size - 1).coerceAtLeast(0))
                 scope.launch { scrollState.animateScrollToItem(target) }
@@ -468,37 +498,39 @@ fun NovelReaderScreen(
                     EmptyStateView("這一卷沒有可以顯示的內文")
                 }
                 rawContent != null -> {
-                    if (settings.novelPageMode == NovelPageMode.SCROLL) {
+                    if (scrolling) {
                         LazyColumn(
                             state = scrollState,
                             contentPadding = PaddingValues(
-                                start = settings.novelHorizontalPaddingDp.dp,
-                                end = settings.novelHorizontalPaddingDp.dp,
-                                top = 48.dp,
-                                bottom = 64.dp,
+                                top = bars.calculateTopPadding() + 24.dp,
+                                bottom = bars.calculateBottomPadding() + 64.dp,
                             ),
-                            verticalArrangement = Arrangement.spacedBy(settings.novelParagraphSpacingDp.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .pointerInput(Unit) {
                                     detectTapGestures(onTap = { showControls = !showControls })
                                 },
                         ) {
-                            items(displayedBlocks) { block ->
+                            items(layoutBlocks) { block ->
+                                val item = remember(block, font, contentWidthDp) { font.typeset(block, contentWidthDp) }
                                 NovelBlockView(
-                                    block = if (block is NovelBlock.Paragraph) block.copy(text = "　　${block.text}") else block,
+                                    item = item,
+                                    em = font.em,
                                     textColor = textColor,
                                     fontFamily = fontFamily,
                                     fontSizeSp = settings.novelFontSizeSp,
                                     lineHeightMultiplier = settings.novelLineHeightMultiplier,
+                                    paragraphSpacingDp = settings.novelParagraphSpacingDp,
                                     onZoomImage = { zoomedIllustration = it },
+                                    modifier = Modifier.width(contentWidthDp.dp),
                                 )
                             }
                             item(key = "vol_footer") {
                                 Row(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 24.dp),
+                                        .width(contentWidthDp.dp)
+                                        .padding(top = 32.dp),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
                                     OutlinedButton(
@@ -514,6 +546,8 @@ fun NovelReaderScreen(
                                 }
                             }
                         }
+                    } else if (pages.isEmpty()) {
+                        LoadingBox()
                     } else {
                         HorizontalPager(
                             state = pagerState,
@@ -550,10 +584,9 @@ fun NovelReaderScreen(
                                             },
                                         )
                                     }
-                                    .padding(
-                                        horizontal = settings.novelHorizontalPaddingDp.dp,
-                                        vertical = 12.dp,
-                                    ),
+                                    .padding(vertical = PAGE_MARGIN_DP.dp)
+                                    .wrapContentWidth(Alignment.CenterHorizontally)
+                                    .width(contentWidthDp.dp),
                             ) {
                                 Text(
                                     text = rawContent.volumeName,
@@ -562,18 +595,17 @@ fun NovelReaderScreen(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
-                                Spacer(Modifier.height(10.dp))
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(settings.novelParagraphSpacingDp.dp),
-                                ) {
-                                    slice?.blocks?.forEach { block ->
+                                Spacer(Modifier.height(PAGE_HEADER_GAP_DP.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    slice?.items?.forEach { item ->
                                         NovelBlockView(
-                                            block = block,
+                                            item = item,
+                                            em = font.em,
                                             textColor = textColor,
                                             fontFamily = fontFamily,
                                             fontSizeSp = settings.novelFontSizeSp,
                                             lineHeightMultiplier = settings.novelLineHeightMultiplier,
+                                            paragraphSpacingDp = settings.novelParagraphSpacingDp,
                                             onZoomImage = { zoomedIllustration = it },
                                         )
                                     }
@@ -655,7 +687,7 @@ fun NovelReaderScreen(
                         .navigationBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                 ) {
-                    if (settings.novelPageMode != NovelPageMode.SCROLL && pages.size > 1) {
+                    if (!scrolling && pages.size > 1) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("${currentPageIdx + 1}", style = MaterialTheme.typography.labelMedium)
                             Slider(
@@ -671,6 +703,22 @@ fun NovelReaderScreen(
                                     .padding(horizontal = 10.dp),
                             )
                             Text("${pages.size}", style = MaterialTheme.typography.labelMedium)
+                        }
+                    } else if (scrolling && layoutBlocks.size > 1) {
+                        val last = layoutBlocks.lastIndex
+                        val position by remember(scrollState, last) {
+                            derivedStateOf { if (scrollState.canScrollForward) scrollState.firstVisibleItemIndex.coerceAtMost(last) else last }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("已讀 ${position * 100 / last}%", style = MaterialTheme.typography.labelMedium)
+                            Slider(
+                                value = position.toFloat(),
+                                onValueChange = { v -> scope.launch { scrollState.scrollToItem(v.toInt().coerceIn(0, last)) } },
+                                valueRange = 0f..last.toFloat(),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(start = 12.dp),
+                            )
                         }
                     }
                     Row(
@@ -767,6 +815,23 @@ fun NovelReaderScreen(
                     }
                 }
 
+                // 一鍵版面
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NovelLayoutPreset.entries.forEach { preset ->
+                        FilterChip(
+                            selected = preset.matches(settings),
+                            onClick = {
+                                viewModel.updateNovelSettings(
+                                    lineHeight = preset.lineHeight,
+                                    paragraphSpacingDp = preset.paragraphSpacingDp,
+                                    horizontalPaddingDp = preset.horizontalPaddingDp,
+                                )
+                            },
+                            label = { Text(preset.label) },
+                        )
+                    }
+                }
+
                 // Font size
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("字級 ${settings.novelFontSizeSp.toInt()}sp", modifier = Modifier.width(84.dp))
@@ -785,6 +850,17 @@ fun NovelReaderScreen(
                         value = settings.novelLineHeightMultiplier,
                         onValueChange = { viewModel.updateNovelSettings(lineHeight = it) },
                         valueRange = 1.25f..2.3f,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                // 段距
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("段距 ${settings.novelParagraphSpacingDp.toInt()}dp", modifier = Modifier.width(84.dp))
+                    Slider(
+                        value = settings.novelParagraphSpacingDp,
+                        onValueChange = { viewModel.updateNovelSettings(paragraphSpacingDp = it) },
+                        valueRange = 0f..24f,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -853,34 +929,115 @@ private val NovelBlock.offset: Int?
         is NovelBlock.Heading -> null
     }
 
+/** 每行都占滿行高，頁面高度才算得準。 */
+private val NovelLineStyle = TextStyle(
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+)
+
+private const val PAGE_MARGIN_DP = 14f
+private const val PAGE_HEADER_GAP_DP = 14f
+
+/** 行距、段距、邊距配好的三組版面。 */
+private enum class NovelLayoutPreset(
+    val label: String,
+    val lineHeight: Float,
+    val paragraphSpacingDp: Float,
+    val horizontalPaddingDp: Float,
+) {
+    COMPACT("緊湊", 1.5f, 3f, 16f),
+    STANDARD("標準", 1.7f, 7f, 22f),
+    LOOSE("寬鬆", 1.95f, 13f, 28f),
+    ;
+
+    fun matches(s: AppSettings) = abs(s.novelLineHeightMultiplier - lineHeight) < 0.01f &&
+        abs(s.novelParagraphSpacingDp - paragraphSpacingDp) < 0.5f &&
+        abs(s.novelHorizontalPaddingDp - horizontalPaddingDp) < 0.5f
+}
+
+/** 用實際顯示的字型量字寬，單位換成 dp。 */
+private class NovelFont(typeface: Typeface?, textSizePx: Float, private val density: Float) : CharWidths {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.typeface = typeface
+        textSize = textSizePx
+    }
+
+    val em: Float = measure("國").first()
+
+    /** 有些字型的「…」沿用英文字形，又窄又貼底；字型裡有置中的「⋯」就改用它。 */
+    private val centeredEllipsis = paint.hasGlyph("⋯") && abs(measure("⋯").first() - em) < em * 0.2f
+
+    @Synchronized
+    override fun measure(text: String): FloatArray {
+        val widths = FloatArray(text.length)
+        paint.getTextWidths(text, widths)
+        for (i in widths.indices) widths[i] /= density
+        return widths
+    }
+
+    fun polish(block: NovelBlock): NovelBlock =
+        if (centeredEllipsis && block is NovelBlock.Paragraph && block.text.contains('…')) {
+            block.copy(text = block.text.replace('…', '⋯'))
+        } else {
+            block
+        }
+
+    fun typeset(block: NovelBlock, widthDp: Float): NovelPageItem {
+        if (block !is NovelBlock.Paragraph) return NovelPageItem(block)
+        val text = NovelPaginator.INDENT + block.text
+        return NovelPageItem(block, text, NovelTypesetter.typeset(text, widthDp, em, measure(text)))
+    }
+}
+
 @Composable
 private fun NovelBlockView(
-    block: NovelBlock,
+    item: NovelPageItem,
+    em: Float,
     textColor: Color,
     fontFamily: FontFamily,
     fontSizeSp: Float,
     lineHeightMultiplier: Float,
+    paragraphSpacingDp: Float,
     onZoomImage: (Any) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    when (block) {
+    when (val block = item.block) {
         is NovelBlock.Heading -> {
+            val size = fontSizeSp * NovelPaginator.HEADING_SCALE
             Text(
                 text = block.title,
                 color = textColor,
                 fontFamily = fontFamily,
-                fontSize = (fontSizeSp + 3f).sp,
-                lineHeight = ((fontSizeSp + 3f) * 1.4f).sp,
+                fontSize = size.sp,
+                lineHeight = (size * NovelPaginator.HEADING_LINE_HEIGHT).sp,
+                letterSpacing = 0.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                modifier = modifier.padding(vertical = NovelPaginator.HEADING_GAP_DP.dp),
             )
         }
         is NovelBlock.Paragraph -> {
+            // 行已經排好，這裡照著斷行，並用字距把每行撐齊
+            val text = remember(item, em) {
+                buildAnnotatedString {
+                    item.lines.forEachIndexed { index, line ->
+                        if (index > 0) append('\n')
+                        val from = length
+                        append(item.text, line.start, line.end)
+                        if (line.extra != 0f) addStyle(SpanStyle(letterSpacing = (line.extra / em).em), from, length)
+                    }
+                }
+            }
+            val endsHere = item.lines.lastOrNull()?.end == item.text.length
             Text(
-                text = block.text,
+                text = text,
                 color = textColor,
                 fontFamily = fontFamily,
                 fontSize = fontSizeSp.sp,
                 lineHeight = (fontSizeSp * lineHeightMultiplier).sp,
+                letterSpacing = 0.sp,
+                softWrap = false,
+                overflow = TextOverflow.Visible,
+                style = NovelLineStyle,
+                modifier = modifier.padding(bottom = if (endsHere) paragraphSpacingDp.dp else 0.dp),
             )
         }
         is NovelBlock.Illustration -> {
@@ -888,7 +1045,7 @@ private fun NovelBlockView(
                 block.localPath?.let { File(it) } ?: block.imageUrl
             }
             Column(
-                modifier = Modifier
+                modifier = modifier
                     .fillMaxWidth()
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,

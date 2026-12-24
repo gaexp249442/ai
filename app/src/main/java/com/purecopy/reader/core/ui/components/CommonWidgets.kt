@@ -51,12 +51,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import com.purecopy.reader.core.ui.theme.Dusk
@@ -200,23 +202,30 @@ fun WorkGridCard(
             }
         }
 
-        Column(modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 6.dp, bottom = 4.dp)) {
+        // 三行字的高度先留好，同一排的卡片才會齊
+        val textHeight = with(LocalDensity.current) { 48.sp.toDp() } + 10.dp
+        Column(
+            modifier = Modifier
+                .heightIn(min = textHeight)
+                .padding(start = 2.dp, end = 2.dp, top = 6.dp, bottom = 4.dp),
+        ) {
             Text(
                 text = work.title,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
-                minLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = work.authors.joinToString("、"),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (work.authors.isNotEmpty()) {
+                Text(
+                    text = work.authors.joinToString("、"),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

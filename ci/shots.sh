@@ -16,6 +16,7 @@ for i in $(seq 40); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" 
 keytool -genkeypair -keystore /tmp/k.jks -storepass android -keypass android -alias a -dname CN=ci -keyalg RSA -validity 100
 APK=$(ls apk/*.apk out/*.apk 2>/dev/null | head -1)
 "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks /tmp/k.jks --ks-pass pass:android --out /tmp/t.apk "$APK"
+adb shell settings put global hide_error_dialogs 1
 timeout 120 adb install -r /tmp/t.apk
 PKG=$("$ANDROID_HOME/build-tools/35.0.0/aapt2" dump packagename /tmp/t.apk)
 timeout 540 python3 -u ci/walk.py "$PKG" "$S"
