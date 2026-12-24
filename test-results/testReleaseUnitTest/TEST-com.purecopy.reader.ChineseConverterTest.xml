@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.purecopy.reader.ChineseConverterTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-24T11:01:30" hostname="runnervmee2he" time="0.074">
+  <properties/>
+  <testcase name="respectsDisabledFlag" classname="com.purecopy.reader.ChineseConverterTest" time="0.032"/>
+  <testcase name="handlesTaiwanAndPlatformVariants" classname="com.purecopy.reader.ChineseConverterTest" time="0.025"/>
+  <testcase name="convertsCommonMangaAndNovelPhrases" classname="com.purecopy.reader.ChineseConverterTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

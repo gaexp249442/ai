@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.purecopy.reader.CopyMangaParserTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-24T11:01:30" hostname="runnervmee2he" time="0.271">
+  <properties/>
+  <testcase name="buildsOptionalSignatureHeadersDeterministically" classname="com.purecopy.reader.CopyMangaParserTest" time="0.078"/>
+  <testcase name="reordersMangaPagesUsingWordsArray" classname="com.purecopy.reader.CopyMangaParserTest" time="0.014"/>
+  <testcase name="parsesNovelVolumeAndDecodesTextAndIllustrations" classname="com.purecopy.reader.CopyMangaParserTest" time="0.121"/>
+  <testcase name="parsesDohIpv4AndTracksHostHealthCooldown" classname="com.purecopy.reader.CopyMangaParserTest" time="0.025"/>
+  <testcase name="decryptsCopyMangaWebAesPayload" classname="com.purecopy.reader.CopyMangaParserTest" time="0.028"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
