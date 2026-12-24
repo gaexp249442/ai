@@ -82,8 +82,9 @@ object NovelTypesetter {
         val gaps = stop - start - 1
         if (gaps <= 0) return 0f
         val extra = (width - natural) / gaps
-        // 段落最後一行只收緊、不撐開；缺太多的行（英文長單字造成）也不硬撐
-        return if (extra > 0f && (last || extra > em * 0.3f)) 0f else extra
+        // 段落最後一行只收緊、不撐開；英文為主、或缺太多的行也不硬撐
+        val latin = (start until stop).count { isWord(text[it]) }
+        return if (extra > 0f && (last || extra > em * 0.3f || latin * 2 > stop - start)) 0f else extra
     }
 
     private fun isNoStart(c: Char) = NO_START.indexOf(c) >= 0

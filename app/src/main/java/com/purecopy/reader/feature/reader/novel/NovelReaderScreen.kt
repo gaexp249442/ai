@@ -57,6 +57,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -64,6 +65,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -357,7 +359,7 @@ fun NovelReaderScreen(
         // 手機把字放大時，版面也要跟著算
         val fontSizeDp = with(density) { settings.novelFontSizeSp.sp.toDp().value }
         // 頁首、頁尾和上下留白的高度
-        val chromeDp = with(density) { 32.sp.toDp().value } + PAGE_MARGIN_DP * 2 + PAGE_HEADER_GAP_DP + 2f
+        val chromeDp = with(density) { 32.sp.toDp().value } + PAGE_MARGIN_DP * 2 + PAGE_HEADER_GAP_DP + PAGE_FOOTER_GAP_DP
 
         val typeface = LocalFontFamilyResolver.current.resolve(fontFamily).value as? Typeface
         val font = remember(typeface, settings.novelFontSizeSp, density) {
@@ -634,6 +636,17 @@ fun NovelReaderScreen(
                 }
             }
 
+            // 捲動時內文不要跟狀態列的時間疊在一起
+            if (scrolling) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(bars.calculateTopPadding())
+                        .background(bgColor),
+                )
+            }
+
             // Top HUD
             AnimatedVisibility(
                 visible = showControls,
@@ -753,6 +766,7 @@ fun NovelReaderScreen(
                 items(rawContent.sectionTitles) { (secTitle, blockIdx) ->
                     ListItem(
                         headlineContent = { Text(settings.bodyMode.convert(secTitle)) },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         modifier = Modifier.clickable {
                             showTocSheet = false
                             showControls = false
@@ -765,7 +779,10 @@ fun NovelReaderScreen(
     }
 
     if (showTypographySheet) {
-        ModalBottomSheet(onDismissRequest = { showTypographySheet = false }) {
+        ModalBottomSheet(
+            onDismissRequest = { showTypographySheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -936,6 +953,7 @@ private val NovelLineStyle = TextStyle(
 
 private const val PAGE_MARGIN_DP = 14f
 private const val PAGE_HEADER_GAP_DP = 14f
+private const val PAGE_FOOTER_GAP_DP = 14f
 
 /** 行距、段距、邊距配好的三組版面。 */
 private enum class NovelLayoutPreset(

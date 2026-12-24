@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,6 +54,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,6 +70,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.purecopy.reader.core.database.DownloadTaskEntity
+import com.purecopy.reader.core.datastore.AppPreferencesRepository
 import com.purecopy.reader.core.ui.components.CoverGrid
 import com.purecopy.reader.core.ui.components.CoverImage
 import com.purecopy.reader.core.ui.components.ErrorRetryView
@@ -82,6 +85,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -108,6 +113,7 @@ class DetailViewModel @Inject constructor(
     private val source: ContentSource,
     private val libraryRepository: LibraryRepository,
     private val downloadManager: DownloadManager,
+    private val prefs: AppPreferencesRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DetailUiState())
@@ -126,6 +132,18 @@ class DetailViewModel @Inject constructor(
                     _uiState.update { it.copy(isCollected = collected) }
                 }
             }
+            // 從閱讀器回來時，「接著讀」要跟著換成剛看的那一話
+            launch {
+                libraryRepository.observeHistory(type)
+                    .map { list -> list.firstOrNull { it.pathWord == pathWord } }
+                    .distinctUntilChangedBy { it?.chapterId }
+                    .collect { item ->
+                        if (item != null) {
+                            val name = prefs.current().titleMode.convert(item.chapterName)
+                            _uiState.update { it.copy(lastReadChapterId = item.chapterId, lastReadChapterName = name) }
+                        }
+                    }
+            }
             launch {
                 downloadManager.observeForWork(type, pathWord).collect { tasks: List<DownloadTaskEntity> ->
                     val done = tasks.filter { it.status == "COMPLETED" }.map { it.chapterId }.toSet()
@@ -136,10 +154,9 @@ class DetailViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
-            val history = libraryRepository.getHistoryItem(type, pathWord)
             val shelf = libraryRepository.getBookshelfItem(type, pathWord)
-            val lastId = shelf?.lastReadChapterId?.ifBlank { null } ?: history?.chapterId
-            val lastName = shelf?.lastReadChapterName?.ifBlank { null } ?: history?.chapterName
+            val lastId = shelf?.lastReadChapterId?.ifBlank { null }
+            val lastName = shelf?.lastReadChapterName?.ifBlank { null }?.let { prefs.current().titleMode.convert(it) }
 
             runCatching { source.getWorkDetail(type, pathWord) }
                 .onSuccess { detail ->
@@ -149,8 +166,8 @@ class DetailViewModel @Inject constructor(
                             isLoading = false,
                             detail = detail,
                             selectedGroup = firstGroup,
-                            lastReadChapterId = lastId,
-                            lastReadChapterName = lastName,
+                            lastReadChapterId = it.lastReadChapterId ?: lastId,
+                            lastReadChapterName = it.lastReadChapterName ?: lastName,
                         )
                     }
                     loadChapters(detail.contentType, detail.pathWord, firstGroup)
@@ -267,6 +284,10 @@ fun DetailScreen(
     val state by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var briefExpanded by remember { mutableStateOf(false) }
+    val gridState = rememberLazyGridState()
+    val headerGone by remember {
+        derivedStateOf { gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 320 }
+    }
 
     LaunchedEffect(contentType, pathWord) {
         viewModel.load(contentType, pathWord)
@@ -294,7 +315,7 @@ fun DetailScreen(
                 },
                 title = {
                     Text(
-                        text = if (state.downloadMode) "已選 ${state.selectedForDownload.size} 個" else state.detail?.title.orEmpty(),
+                        text = if (state.downloadMode) "已選 ${state.selectedForDownload.size} 個" else if (headerGone) state.detail?.title.orEmpty() else "",
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -347,6 +368,7 @@ fun DetailScreen(
                 val detail = state.detail!!
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 104.dp),
+                    state = gridState,
                     contentPadding = PaddingValues(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),

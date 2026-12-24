@@ -240,7 +240,7 @@ fun BookshelfScreen(
                             subtitle = if (isLoggedIn) {
                                 "點右上角的雲朵匯入拷貝收藏，或在作品頁加入書架"
                             } else {
-                                "在作品頁按「加入書架」就會放到這裡，不用登入"
+                                "在作品頁按「加入書架」，就會放到這裡"
                             },
                             modifier = Modifier.height(if (resume != null) 300.dp else 460.dp),
                             action = { Button(onClick = onFindBooks) { Text("去首頁找書") } },
