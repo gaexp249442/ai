@@ -1,0 +1,86 @@
++ S=out/shots
++ mkdir -p out/shots
++ export ANDROID_AVD_HOME=/home/runner/avd
++ ANDROID_AVD_HOME=/home/runner/avd
++ mkdir -p /home/runner/avd
++ export PATH=/usr/local/lib/android/sdk/cmdline-tools/latest/bin:/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/usr/local/lib/android/sdk/cmdline-tools/latest/bin:/usr/local/lib/android/sdk/platform-tools:/usr/local/lib/android/sdk/emulator:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ IMG='system-images;android-34;google_apis;x86_64'
++ yes
++ sdkmanager --install 'system-images;android-34;google_apis;x86_64' emulator platform-tools
+yes: standard output: Broken pipe
++ echo no
++ avdmanager create avd -n t -k 'system-images;android-34;google_apis;x86_64' -d pixel_6 --force
+Loading local repository...                                                     [=========                              ] 25% Loading local repository...       Auto-selecting single ABI x86_64
++ timeout 180 adb wait-for-device
++ emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -camera-back none
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+++ seq 60
++ for i in $(seq 60)
+++ adb shell getprop sys.boot_completed
+++ tr -d '\r'
++ '[' '' = 1 ']'
++ sleep 3
++ for i in $(seq 60)
+++ adb shell getprop sys.boot_completed
+++ tr -d '\r'
++ '[' '' = 1 ']'
++ sleep 3
++ for i in $(seq 60)
+++ adb shell getprop sys.boot_completed
+++ tr -d '\r'
++ '[' '' = 1 ']'
++ sleep 3
++ for i in $(seq 60)
+++ adb shell getprop sys.boot_completed
+++ tr -d '\r'
++ '[' '' = 1 ']'
++ sleep 3
++ for i in $(seq 60)
+++ tr -d '\r'
+++ adb shell getprop sys.boot_completed
++ '[' '' = 1 ']'
++ sleep 3
++ for i in $(seq 60)
+++ tr -d '\r'
+++ adb shell getprop sys.boot_completed
++ '[' 1 = 1 ']'
++ break
++ timeout 20 adb root
+restarting adbd as root
++ sleep 4
++ timeout 60 adb wait-for-device
++ adb shell 'setprop persist.sys.locale zh-Hant-TW; stop; start'
++ sleep 25
+++ seq 40
++ for i in $(seq 40)
+++ adb shell getprop sys.boot_completed
+++ tr -d '\r'
++ '[' 1 = 1 ']'
++ break
++ keytool -genkeypair -keystore /tmp/k.jks -storepass android -keypass android -alias a -dname CN=ci -keyalg RSA -validity 100
+Generating 3072-bit RSA key pair and self-signed certificate (SHA384withRSA) with a validity of 100 days
+	for: CN=ci
+++ ls apk/app-release-unsigned.apk 'out/*.apk'
+++ head -1
++ APK=apk/app-release-unsigned.apk
++ /usr/local/lib/android/sdk/build-tools/35.0.0/apksigner sign --ks /tmp/k.jks --ks-pass pass:android --out /tmp/t.apk apk/app-release-unsigned.apk
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/35.0.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
++ adb shell settings put global hide_error_dialogs 1
++ timeout 120 adb install -r /tmp/t.apk
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 947 ms
+++ /usr/local/lib/android/sdk/build-tools/35.0.0/aapt2 dump packagename /tmp/t.apk
++ PKG=com.purecopy.reader.dusk
++ timeout 540 python3 -u ci/walk.py com.purecopy.reader.dusk out/shots
++ adb logcat -d
++ grep -E 'AndroidRuntime|FATAL|com.purecopy.reader.dusk'
++ tail -200

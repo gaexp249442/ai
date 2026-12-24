@@ -1,0 +1,200 @@
+12-24 11:07:37.943  7990  7990 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:07:38.964  7990  7990 D AndroidRuntime: Shutting down VM
+12-24 11:07:39.825  2761  3913 D CoreBackPreview: Window{eb9e827 u0 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@95b2b79, mPriority=-1, mIsAnimationCallback=false}
+12-24 11:07:39.825  2761  3913 D CoreBackPreview: Window{eb9e827 u0 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ba690be, mPriority=0, mIsAnimationCallback=true}
+12-24 11:07:39.825  2761  3913 D CoreBackPreview: Window{eb9e827 u0 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6f9b51f, mPriority=0, mIsAnimationCallback=true}
+12-24 11:07:40.241  2761  3445 I ImeTracker: com.purecopy.reader.dusk:106c9a48: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-24 11:07:40.243  2761  3445 I ImeTracker: com.purecopy.reader.dusk:106c9a48: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-24 11:07:40.252  3648  3648 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.purecopy.reader.dusk fieldId=0 fieldName=null extras=null}, false)
+12-24 11:07:42.072  8018  8018 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:07:42.074  8018  8018 I AndroidRuntime: Using default boot image
+12-24 11:07:42.074  8018  8018 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:07:42.127  8018  8018 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:07:43.172  8018  8018 D AndroidRuntime: Shutting down VM
+12-24 11:07:44.068  8039  8039 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:07:44.070  8039  8039 I AndroidRuntime: Using default boot image
+12-24 11:07:44.070  8039  8039 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:07:44.121  8039  8039 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:07:45.146  8039  8039 D AndroidRuntime: Shutting down VM
+12-24 11:07:48.050  8063  8063 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:07:48.053  8063  8063 I AndroidRuntime: Using default boot image
+12-24 11:07:48.053  8063  8063 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:07:48.103  8063  8063 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:07:49.140  8063  8063 D AndroidRuntime: Shutting down VM
+12-24 11:07:52.358  2761  2774 D CoreBackPreview: Window{eb9e827 u0 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity}: Setting back callback null
+12-24 11:07:52.393  2761  2774 W InputManager-JNI: Input channel object 'eb9e827 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity (client)' was disposed without first being removed with the input manager!
+12-24 11:07:52.434  2761  2774 I ImeTracker: com.purecopy.reader.dusk:3cdcce4b: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-24 11:07:52.434  2761  2774 I ImeTracker: com.purecopy.reader.dusk:3cdcce4b: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-24 11:07:52.436  3648  3648 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.purecopy.reader.dusk fieldId=0 fieldName=null extras=null}, false)
+12-24 11:07:55.745  8159  8159 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:07:55.748  8159  8159 I AndroidRuntime: Using default boot image
+12-24 11:07:55.748  8159  8159 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:07:55.805  8159  8159 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:07:56.824  8159  8159 D AndroidRuntime: Shutting down VM
+12-24 11:07:57.692  8183  8183 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:07:57.694  8183  8183 I AndroidRuntime: Using default boot image
+12-24 11:07:57.694  8183  8183 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:07:57.745  8183  8183 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:07:58.760  8183  8183 D AndroidRuntime: Shutting down VM
+12-24 11:07:59.622  2761  4416 D CoreBackPreview: Window{5a2a808 u0 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@34f4452, mPriority=-1, mIsAnimationCallback=false}
+12-24 11:07:59.622  2761  4416 D CoreBackPreview: Window{5a2a808 u0 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8fd4323, mPriority=0, mIsAnimationCallback=true}
+12-24 11:07:59.622  2761  4416 D CoreBackPreview: Window{5a2a808 u0 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e5c7020, mPriority=0, mIsAnimationCallback=true}
+12-24 11:08:00.080  2761  4416 I ImeTracker: com.purecopy.reader.dusk:959ac98b: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-24 11:08:00.080  2761  4416 I ImeTracker: com.purecopy.reader.dusk:959ac98b: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-24 11:08:00.096  3648  3648 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.purecopy.reader.dusk fieldId=0 fieldName=null extras=null}, false)
+12-24 11:08:01.662  8207  8207 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:08:01.669  8207  8207 I AndroidRuntime: Using default boot image
+12-24 11:08:01.669  8207  8207 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:08:01.740  8207  8207 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:08:02.804  8207  8207 D AndroidRuntime: Shutting down VM
+12-24 11:08:06.061  2761  3947 D CoreBackPreview: Window{5a2a808 u0 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity}: Setting back callback null
+12-24 11:08:06.095  2761  3945 W InputManager-JNI: Input channel object '5a2a808 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity (client)' was disposed without first being removed with the input manager!
+12-24 11:08:06.126  2761  3936 I ImeTracker: com.purecopy.reader.dusk:b4810a2c: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-24 11:08:06.126  2761  3936 I ImeTracker: com.purecopy.reader.dusk:b4810a2c: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-24 11:08:06.130  3648  3648 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.purecopy.reader.dusk fieldId=0 fieldName=null extras=null}, false)
+12-24 11:08:08.220  8265  8265 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:08:08.222  8265  8265 I AndroidRuntime: Using default boot image
+12-24 11:08:08.222  8265  8265 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:08:08.274  8265  8265 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:08:09.287  8265  8265 D AndroidRuntime: Shutting down VM
+12-24 11:08:10.156  2761  3028 D CoreBackPreview: Window{e307ab9 u0 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@af7597b, mPriority=-1, mIsAnimationCallback=false}
+12-24 11:08:10.156  2761  3028 D CoreBackPreview: Window{e307ab9 u0 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8b6c398, mPriority=0, mIsAnimationCallback=true}
+12-24 11:08:10.156  2761  3028 D CoreBackPreview: Window{e307ab9 u0 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4f9c7f1, mPriority=0, mIsAnimationCallback=true}
+12-24 11:08:10.534  2761  3525 I ImeTracker: com.purecopy.reader.dusk:5f10fcc1: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-24 11:08:10.534  2761  3525 I ImeTracker: com.purecopy.reader.dusk:5f10fcc1: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-24 11:08:10.540  3648  3648 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.purecopy.reader.dusk fieldId=0 fieldName=null extras=null}, false)
+12-24 11:08:12.365  8305  8305 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:08:12.367  8305  8305 I AndroidRuntime: Using default boot image
+12-24 11:08:12.367  8305  8305 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:08:12.419  8305  8305 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:08:13.465  8305  8305 D AndroidRuntime: Shutting down VM
+12-24 11:08:14.361  8322  8322 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:08:14.363  8322  8322 I AndroidRuntime: Using default boot image
+12-24 11:08:14.364  8322  8322 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:08:14.416  8322  8322 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:08:15.436  8322  8322 D AndroidRuntime: Shutting down VM
+12-24 11:08:16.297  2761  3945 D CoreBackPreview: Window{e307ab9 u0 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity}: Setting back callback null
+12-24 11:08:16.299  2761  3938 W InputManager-JNI: Input channel object 'e307ab9 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity (client)' was disposed without first being removed with the input manager!
+12-24 11:08:16.376  2761  3945 I ImeTracker: com.purecopy.reader.dusk:bc4d6266: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-24 11:08:16.376  2761  3945 I ImeTracker: com.purecopy.reader.dusk:bc4d6266: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-24 11:08:16.388  3648  3648 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.purecopy.reader.dusk fieldId=0 fieldName=null extras=null}, false)
+12-24 11:08:20.520  8349  8349 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:08:20.522  8349  8349 I AndroidRuntime: Using default boot image
+12-24 11:08:20.522  8349  8349 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:08:20.574  8349  8349 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:08:21.597  8349  8349 D AndroidRuntime: Shutting down VM
+12-24 11:08:24.680  8376  8376 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:08:24.682  8376  8376 I AndroidRuntime: Using default boot image
+12-24 11:08:24.682  8376  8376 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:08:24.734  8376  8376 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:08:25.752  8376  8376 D AndroidRuntime: Shutting down VM
+12-24 11:08:33.365  8422  8422 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:08:33.368  8422  8422 I AndroidRuntime: Using default boot image
+12-24 11:08:33.368  8422  8422 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:08:33.419  8422  8422 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:08:34.464  8422  8422 D AndroidRuntime: Shutting down VM
+12-24 11:08:37.412  8453  8453 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:08:37.415  8453  8453 I AndroidRuntime: Using default boot image
+12-24 11:08:37.415  8453  8453 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:08:37.468  8453  8453 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:08:38.537  8453  8453 D AndroidRuntime: Shutting down VM
+12-24 11:08:39.386  2761  3885 D CoreBackPreview: Window{f8701aa u0 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@62e2e14, mPriority=-1, mIsAnimationCallback=false}
+12-24 11:08:40.920  8477  8477 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:08:40.922  8477  8477 I AndroidRuntime: Using default boot image
+12-24 11:08:40.922  8477  8477 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:08:40.972  8477  8477 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:08:42.003  8477  8477 D AndroidRuntime: Shutting down VM
+12-24 11:08:42.866  2761  3028 D CoreBackPreview: Window{f8701aa u0 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a24674, mPriority=0, mIsAnimationCallback=true}
+12-24 11:08:45.899  8515  8515 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:08:45.901  8515  8515 I AndroidRuntime: Using default boot image
+12-24 11:08:45.901  8515  8515 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:08:45.952  8515  8515 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:08:46.973  8515  8515 D AndroidRuntime: Shutting down VM
+12-24 11:08:50.069  8541  8541 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:08:50.071  8541  8541 I AndroidRuntime: Using default boot image
+12-24 11:08:50.071  8541  8541 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:08:50.124  8541  8541 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:08:51.154  8541  8541 D AndroidRuntime: Shutting down VM
+12-24 11:08:52.022  8558  8558 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:08:52.024  8558  8558 I AndroidRuntime: Using default boot image
+12-24 11:08:52.024  8558  8558 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:08:52.073  8558  8558 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:08:53.101  8558  8558 D AndroidRuntime: Shutting down VM
+12-24 11:08:55.992  8590  8590 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:08:55.994  8590  8590 I AndroidRuntime: Using default boot image
+12-24 11:08:55.994  8590  8590 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:08:56.044  8590  8590 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:08:57.082  8590  8590 D AndroidRuntime: Shutting down VM
+12-24 11:09:00.165  8618  8618 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:09:00.167  8618  8618 I AndroidRuntime: Using default boot image
+12-24 11:09:00.167  8618  8618 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:09:00.220  8618  8618 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:09:01.248  8618  8618 D AndroidRuntime: Shutting down VM
+12-24 11:09:03.642  8646  8646 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:09:03.644  8646  8646 I AndroidRuntime: Using default boot image
+12-24 11:09:03.644  8646  8646 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:09:03.696  8646  8646 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:09:04.723  8646  8646 D AndroidRuntime: Shutting down VM
+12-24 11:09:08.012  8676  8676 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:09:08.014  8676  8676 I AndroidRuntime: Using default boot image
+12-24 11:09:08.014  8676  8676 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:09:08.069  8676  8676 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:09:09.092  8676  8676 D AndroidRuntime: Shutting down VM
+12-24 11:09:09.979  8695  8695 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:09:09.981  8695  8695 I AndroidRuntime: Using default boot image
+12-24 11:09:09.981  8695  8695 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:09:10.035  8695  8695 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:09:11.069  8695  8695 D AndroidRuntime: Shutting down VM
+12-24 11:09:11.932  2761  3949 D CoreBackPreview: Window{f8701aa u0 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@deb1ca6, mPriority=-1, mIsAnimationCallback=false}
+12-24 11:09:16.536  8723  8723 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:09:16.539  8723  8723 I AndroidRuntime: Using default boot image
+12-24 11:09:16.539  8723  8723 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:09:16.593  8723  8723 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:09:17.618  8723  8723 D AndroidRuntime: Shutting down VM
+12-24 11:09:18.551  8741  8741 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:09:18.554  8741  8741 I AndroidRuntime: Using default boot image
+12-24 11:09:18.554  8741  8741 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:09:18.607  8741  8741 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:09:19.655  8741  8741 D AndroidRuntime: Shutting down VM
+12-24 11:09:20.517  2761  3525 D CoreBackPreview: Window{f8701aa u0 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4f4239a, mPriority=0, mIsAnimationCallback=true}
+12-24 11:09:27.782  8787  8787 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:09:27.784  8787  8787 I AndroidRuntime: Using default boot image
+12-24 11:09:27.784  8787  8787 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:09:27.836  8787  8787 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:09:28.891  8787  8787 D AndroidRuntime: Shutting down VM
+12-24 11:09:29.768  8805  8805 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:09:29.770  8805  8805 I AndroidRuntime: Using default boot image
+12-24 11:09:29.770  8805  8805 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:09:29.821  8805  8805 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:09:30.844  8805  8805 D AndroidRuntime: Shutting down VM
+12-24 11:09:33.954  8834  8834 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:09:33.956  8834  8834 I AndroidRuntime: Using default boot image
+12-24 11:09:33.956  8834  8834 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:09:34.005  8834  8834 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:09:35.021  8834  8834 D AndroidRuntime: Shutting down VM
+12-24 11:09:35.891  8852  8852 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:09:35.894  8852  8852 I AndroidRuntime: Using default boot image
+12-24 11:09:35.894  8852  8852 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:09:35.944  8852  8852 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:09:36.983  8852  8852 D AndroidRuntime: Shutting down VM
+12-24 11:09:37.849  2761  3938 D CoreBackPreview: Window{f8701aa u0 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1768dd3, mPriority=-1, mIsAnimationCallback=false}
+12-24 11:09:39.888  8875  8875 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:09:39.890  8875  8875 I AndroidRuntime: Using default boot image
+12-24 11:09:39.890  8875  8875 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:09:39.941  8875  8875 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:09:40.978  8875  8875 D AndroidRuntime: Shutting down VM
+12-24 11:09:41.849  2761  3945 D CoreBackPreview: Window{f8701aa u0 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e771b3, mPriority=0, mIsAnimationCallback=true}
+12-24 11:09:41.909  5974  5974 I ImeTracker: com.purecopy.reader.dusk:8a89db41: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT_BY_INSETS_API
+12-24 11:09:41.933  3648  3648 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x8001(Normal) imeOptions=0x2000003 privateImeOptions=null actionName=SEARCH actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.purecopy.reader.dusk fieldId=-1 fieldName=null extras=Bundle[mParcelledData.dataSize=404]}, true)
+12-24 11:09:41.940  3648  3648 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1995 onStartInputView(EditorInfo{inputType=0x8001(Normal) imeOptions=0x2000003 privateImeOptions=null actionName=SEARCH actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.purecopy.reader.dusk fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}]}, false)
+12-24 11:09:41.974  5974  5974 I ImeTracker: com.purecopy.reader.dusk:83a5677a: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT
+12-24 11:09:42.074  3648  3648 I AndroidIME: AbstractIme.onActivate():86 AsyncChineseProcessorBasedIme.onActivate() : EditorInfo = inputType=0x8001(Normal) imeOptions=0x2000003 privateImeOptions=null actionName=SEARCH actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.purecopy.reader.dusk fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}], IncognitoMode = false, DeviceLocked = false
+12-24 11:09:42.074  3648  8901 I AndroidIME: AbstractIme.onActivate():86 ProcessorBasedIme.onActivate() : EditorInfo = inputType=0x8001(Normal) imeOptions=0x2000003 privateImeOptions=null actionName=SEARCH actionLabel=null actionId=0 initialSelStart=0 initialSelEnd=0 initialCapsMode=0x0 hintText=null label=null packageName=com.purecopy.reader.dusk fieldId=-1 fieldName=null extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=9, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}], IncognitoMode = false, DeviceLocked = false
+12-24 11:09:42.099  2761  3028 I ImeTracker: com.purecopy.reader.dusk:8a89db41: onFailed at PHASE_WM_SHOW_IME_RUNNER
+12-24 11:09:42.169  2761  3028 D CoreBackPreview: Window{f8701aa u0 com.purecopy.reader.dusk/com.purecopy.reader.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9b02da3, mPriority=0, mIsAnimationCallback=false}
+12-24 11:09:43.088  5974  5974 I ImeTracker: com.purecopy.reader.dusk:83a5677a: onShown
+12-24 11:09:45.091  8923  8923 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 11:09:45.094  8923  8923 I AndroidRuntime: Using default boot image
+12-24 11:09:45.094  8923  8923 I AndroidRuntime: Leaving lock profiling enabled
+12-24 11:09:45.146  8923  8923 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 11:09:46.165  8923  8923 D AndroidRuntime: Shutting down VM
